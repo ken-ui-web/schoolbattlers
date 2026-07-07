@@ -100,9 +100,10 @@ const Game = (() => {
   }
   function isCpuTurn() { return G.vsCPU && G.active === G.cpuIdx; }
   // オンライン対戦で、今は相手（ネットワークの向こう側）の手番か（ホスト視点でのみ使う）
-  function isRemoteTurn() { return G.online && G.role === "host" && G.active !== G.myIdx; }
-  function amHost() { return G.online && G.role === "host"; }
-  function amGuest() { return G.online && G.role === "guest"; }
+  function isRemoteTurn() { return !!(G && G.online && G.role === "host" && G.active !== G.myIdx); }
+  // Gがまだ無いタイミング（対戦開始前の受信など）でも安全に判定できるようnullガード付き
+  function amHost() { return !!(G && G.online && G.role === "host"); }
+  function amGuest() { return !!(G && G.online && G.role === "guest"); }
 
   // ---------- プール構築 ----------
   function buildPool() {
@@ -1604,7 +1605,11 @@ const Game = (() => {
 
   function handleGuestStatus(status, detail) {
     const el = document.getElementById("online-join-status");
-    if (status === "connected" && el) { el.textContent = "接続完了！ホストの準備を待っています…"; el.className = "online-status-line ok"; }
+    if (status === "connected") {
+      if (el) { el.textContent = "接続完了！ホストの準備を待っています…"; el.className = "online-status-line ok"; }
+      // ホストが先に対戦を始めていた場合に備えて、今の状態を要求しておく
+      Net.send({ type: "requestState" });
+    }
     else if (status === "disconnected") { if (G && G.online) showOnlineDisconnected(); }
     else if (status === "error" && el) { el.textContent = "エラー：" + (detail || "接続できませんでした"); el.className = "online-status-line err"; }
   }
@@ -1679,6 +1684,7 @@ const Game = (() => {
     Net.send({ type: "draftState", pool: G.pool, picks: G.picks, picker: G.picker, deckTarget: G.deckTarget });
   }
   function applyDraftState(msg) {
+    _awaitingAck = false;
     if (!G || G.mode !== "draft") {
       G = { mode: "draft", online: true, myIdx: 1, role: "guest", vsCPU: false, cpuIdx: 1,
         pool: [], picks: [[], []], picker: 0, deckTarget: 0 };
@@ -1703,8 +1709,10 @@ const Game = (() => {
   }
 
   // ---------- メッセージ振り分け ----------
+  // 注意：ゲストは対戦開始前（G=null）に最初のスナップショットを受け取るため、
+  // 役割の判定はGではなくNet側で行う
   function handleNetMessage(msg) {
-    if (amHost()) handleHostMessage(msg);
+    if (Net.isHost()) handleHostMessage(msg);
     else handleGuestMessage(msg);
   }
 
@@ -1726,6 +1734,12 @@ const Game = (() => {
     if (msg.type === "intent") return handleGuestIntent(msg);
     if (msg.type === "blockChoice") return handleBlockChoiceResponse(msg);
     if (msg.type === "kagiChoice") return handleKagiChoiceResponse(msg);
+    if (msg.type === "requestState") {
+      // ゲストからの「今の状態をください」要求（接続直後の取りこぼし防止）
+      if (G && G.online && G.mode === "draft") broadcastDraftState();
+      else if (G && G.online && G.mode === "game") broadcastSnapshot();
+      return;
+    }
   }
 
   // ホスト側：ゲストから届いた「送信するだけ」の意図をuidから解決して、既存の関数へそのまま適用する
