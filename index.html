@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>スクールバトラーズ</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ メニュー画面 ============ -->
+<div id="screen-menu" class="screen active">
+  <div class="menu-bg"></div>
+  <div class="menu-box">
+    <div class="menu-buttons">
+      <img src="img/button1kai.png" class="menu-img-btn" alt="対戦開始" onclick="App.showScreen('mode')">
+      <img src="img/button2kai.png" class="menu-img-btn" alt="カード一覧" onclick="App.showScreen('list'); App.renderCardList()">
+      <img src="img/button3kai.png" class="menu-img-btn" alt="ルール確認" onclick="App.showScreen('rules')">
+    </div>
+    <div class="menu-note">2人対戦：1台の端末を交互に使って遊びます</div>
+  </div>
+</div>
+
+<!-- ============ 対戦モード選択画面 ============ -->
+<div id="screen-mode" class="screen">
+  <div class="menu-bg"></div>
+  <div class="mode-box">
+    <h2 class="mode-title">対戦モードを選択</h2>
+    <div class="mode-group-label">🤖 CPUと対戦（1人プレイ）</div>
+    <div class="mode-cards">
+      <button class="mode-card mode-cpu" onclick="Game.startDraftCPU()">
+        <div class="mode-icon">🃏</div>
+        <div class="mode-name">CPU・ドラフト</div>
+        <div class="mode-desc">CPUと交互に1枚ずつ<br>取り合ってデッキ構築</div>
+      </button>
+      <button class="mode-card mode-cpu" onclick="Game.startCPU()">
+        <div class="mode-icon">🎲</div>
+        <div class="mode-name">CPU・ランダム</div>
+        <div class="mode-desc">ランダムデッキで<br>すぐにCPUと対戦</div>
+      </button>
+    </div>
+    <div class="mode-group-label">👥 2人で対戦（交互操作）</div>
+    <div class="mode-cards">
+      <button class="mode-card" onclick="Game.startDraft()">
+        <div class="mode-icon">🃏</div>
+        <div class="mode-name">2人・ドラフト</div>
+        <div class="mode-desc">2人で交互に1枚ずつ<br>取り合ってデッキ構築</div>
+      </button>
+      <button class="mode-card" onclick="Game.startRandom()">
+        <div class="mode-icon">🎲</div>
+        <div class="mode-name">2人・ランダム</div>
+        <div class="mode-desc">ランダムデッキで<br>すぐに2人対戦</div>
+      </button>
+    </div>
+    <div class="mode-group-label">🌐 オンライン対戦（インターネット対戦）</div>
+    <div class="mode-cards">
+      <button class="mode-card mode-online" onclick="Game.startOnlineHost('draft')">
+        <div class="mode-icon">🃏</div>
+        <div class="mode-name">オンライン・ドラフト</div>
+        <div class="mode-desc">ルームを作って<br>友達とドラフト対戦</div>
+      </button>
+      <button class="mode-card mode-online" onclick="Game.startOnlineHost('random')">
+        <div class="mode-icon">🎲</div>
+        <div class="mode-name">オンライン・ランダム</div>
+        <div class="mode-desc">ルームを作って<br>友達とランダム対戦</div>
+      </button>
+      <button class="mode-card mode-online" onclick="App.showScreen('online-join')">
+        <div class="mode-icon">🔗</div>
+        <div class="mode-name">ルームに参加する</div>
+        <div class="mode-desc">友達が作ったルームの<br>コードを入力して参加</div>
+      </button>
+    </div>
+    <button class="btn btn-ghost" onclick="App.showScreen('menu')">← メニューに戻る</button>
+  </div>
+</div>
+
+<!-- ============ オンライン対戦：ホスト（ルーム作成）画面 ============ -->
+<div id="screen-online-host" class="screen">
+  <div class="menu-bg"></div>
+  <div class="mode-box">
+    <h2 class="mode-title">ルームを作成しました</h2>
+    <p class="online-hint">このコードを友達に伝えてください。<br>友達が「ルームに参加する」から入力すると対戦が始まります。</p>
+    <div class="room-code-display" id="online-host-code">------</div>
+    <button class="btn btn-ghost btn-sm" id="online-host-copy" onclick="Game.copyRoomCode()">コードをコピー</button>
+    <div class="online-status-line" id="online-host-status">接続を待っています…</div>
+    <button class="btn btn-danger" onclick="Game.cancelOnline()">キャンセルしてメニューへ</button>
+  </div>
+</div>
+
+<!-- ============ オンライン対戦：ゲスト（参加）画面 ============ -->
+<div id="screen-online-join" class="screen">
+  <div class="menu-bg"></div>
+  <div class="mode-box">
+    <h2 class="mode-title">ルームに参加</h2>
+    <p class="online-hint">友達から教えてもらったコードを入力してください。</p>
+    <input type="text" id="online-join-input" class="online-join-input" placeholder="例：AB12CD" maxlength="6">
+    <button class="btn btn-gold btn-big" onclick="Game.joinOnlineRoom()">参加する</button>
+    <div class="online-status-line" id="online-join-status"></div>
+    <button class="btn btn-ghost" onclick="Game.cancelOnline(); App.showScreen('mode')">← 戻る</button>
+  </div>
+</div>
+
+<!-- ============ カード一覧画面 ============ -->
+<div id="screen-list" class="screen">
+  <div class="topbar">
+    <button class="btn btn-ghost" onclick="App.showScreen('menu')">← メニュー</button>
+    <h2>カード一覧</h2>
+    <div class="topbar-right"><span id="list-count"></span></div>
+  </div>
+  <div class="list-controls">
+    <div class="list-filters" id="list-filters"></div>
+    <div class="list-sorts" id="list-sorts"></div>
+  </div>
+  <div id="list-grid" class="editor-grid"></div>
+</div>
+
+<!-- ============ ルール画面 ============ -->
+<div id="screen-rules" class="screen">
+  <div class="topbar">
+    <button class="btn btn-ghost" onclick="App.showScreen('menu')">← メニュー</button>
+    <h2>ルール</h2>
+    <div class="topbar-right"></div>
+  </div>
+  <div class="rules-body">
+    <h3>【背景】</h3>
+    <p>なぜか隣接した場所にあるおかしな２つの学校。校舎と校舎の間に校庭がある。常日頃から２つの学校はライバル関係である。ある日、片方の学校を廃校にすることが決まった。どちらが廃校になるか？今度こそ、決着つけようじゃねぇか！！！！<br>今、学校の存続をかけたバトルが始まる！！</p>
+
+    <h3>【勝利条件】</h3>
+    <p>相手の校舎のライフ（１０）を先に０にした方が勝ち。</p>
+
+    <h3>【デッキ構築フェーズ】</h3>
+    <p>レアカードを除いた３４枚のカードの中から、互いに１枚ずつカードを取り合い、１７枚のデッキを構築する。シャッフルし、山札から５枚のカードを引く。<br>同じカードがゲーム中に２枚出ることはない。</p>
+
+    <h3>【レアカード・レア山札】</h3>
+    <ul>
+      <li>レアカード（🌟キラキラ光るカード）はドラフトでは選べない。</li>
+      <li>レアカードは裏向きにシャッフルして「レア山札」として中央に配置する。</li>
+      <li>自分のターンに<strong>マナを４消費</strong>することで、レア山札の上から１枚引ける（何が出るかはランダム！）。画面下の<strong>「🌟転校生を迎える」ボタン</strong>を使う。</li>
+      <li>現在のレアカード：ブチ切れの校長先生／連れション／デジタル系男子 落合先輩／アフリカ系 転校生 オギノくん／ソプラノのエース 神道さん／命の前髪</li>
+    </ul>
+
+    <h3>【ターンフェーズ】</h3>
+    <ul>
+      <li>自陣すべてのカードをアクティブ状態にする。</li>
+      <li>山札から１枚引く。</li>
+      <li>以下の行動ができる（順番は自由）：
+        <ul>
+          <li>校舎（マナエリア）に手札から１枚だけカードを配置できる。置いたカードは★（マナ値）分のマナを生む。</li>
+          <li>校庭（戦闘エリア）に手札からカードを配置する。校舎のカードをレスト状態にして、★の合計がコスト以上になるように支払う。</li>
+          <li>校庭のカードをレスト状態にすることで「相手校舎に直接攻撃」「相手の校庭のカードへの攻撃」「自分自身の特殊効果の発動」ができる。</li>
+        </ul>
+      </li>
+      <li><strong>💤 召喚酔い</strong>：出した（召喚した）ターンは、そのカードは<strong>攻撃・効果発動ができない</strong>。次の自分のターンから動ける。ただし<strong>ブロックはできる</strong>。</li>
+    </ul>
+
+    <h3>【バトル】</h3>
+    <ul>
+      <li>校舎への直接攻撃は、相手がアクティブ状態のカードをレスト状態にすることでブロックできる。ブロックしたら戦闘開始。</li>
+      <li>戦闘は BP の高い方が勝ち。負けた方は下校する（自宅エリアへ）。同じ場合はどちらも下校。</li>
+      <li>直接攻撃が成功したら、攻撃したカードの DP 分だけ校舎がダメージを受ける。</li>
+      <li>校庭のカードが攻撃された場合も、他のアクティブ状態のカードをレスト状態にしてブロックできる。</li>
+    </ul>
+
+    <h3 class="rules-app-note">【アプリでの扱い・検討中のルール】</h3>
+    <ul>
+      <li>★（星）＝マナ値。マナとして置いたとき、★の数だけマナを生む。</li>
+      <li>カードの特殊効果は<strong>自動化</strong>されています。校庭のカードをタップし「✨」の効果ボタンで発動します（レストして発動）。破壊時・ターン開始時・ブロック時などの効果は自動で処理されます。</li>
+      <li>ドローは校長先生・奥に固まりしプリント群などの効果で行います（手動ドローは廃止）。</li>
+      <li>召喚酔いなし：出したターンでも攻撃できる（要検討）。</li>
+      <li>毎ターン１枚ドロー（先攻１ターン目も引く）（要検討）。</li>
+      <li>山札が無くなったらドローをスキップして続行（要検討）。</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ============ ゲーム画面 ============ -->
+<div id="screen-game" class="screen">
+  <div id="game-root"></div>
+</div>
+
+<!-- ============ 汎用モーダル ============ -->
+<div id="modal-backdrop" class="modal-backdrop hidden">
+  <div id="modal-box" class="modal-box"></div>
+</div>
+
+<!-- ============ 端末を渡す画面 ============ -->
+<div id="pass-overlay" class="pass-overlay hidden">
+  <div class="pass-box">
+    <div id="pass-message"></div>
+    <button id="pass-button" class="btn btn-primary btn-big"></button>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="net.js"></script>
+<script src="app.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
