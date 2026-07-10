@@ -42,7 +42,7 @@ const App = (() => {
     }
     if (opts.rested) div.classList.add("rested");
     if (opts.selectable) div.classList.add("selectable");
-    if (card.rare) div.classList.add("card-rare"); // レアはキラキラ
+    if (card.rare || card.token) div.classList.add("card-rare"); // レア・進化カードはキラキラ
     if (opts.buffed) div.classList.add("card-buffed");     // 効果で強化中
     if (opts.debuffed) div.classList.add("card-debuffed"); // 効果で弱体化中
     if (opts.sick) {                                        // 召喚酔い

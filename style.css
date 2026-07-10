@@ -293,6 +293,16 @@ body {
 .strip-mine .board-bar { background-image: url("img/battle/board-mine.png"); }
 .strip-enemy .board-bar { background-image: url("img/battle/board-enemy.png"); }
 .player-strip.turn-active .board-bar { filter: drop-shadow(0 0 5px var(--gold)); }
+/* プレイヤー名（盾の右・ライフの左のスペースに描画） */
+.bb-name {
+  position: absolute; top: 50%; left: 9.5%; transform: translateY(-50%);
+  max-width: 14.5%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-family: var(--mincho); font-weight: bold; letter-spacing: 1px;
+  font-size: clamp(11px, 1.7vw, 16px); color: #e7dcbe;
+  text-shadow: 0 1px 3px #000, 0 0 6px rgba(0,0,0,.6); pointer-events: none;
+}
+.strip-mine .bb-name { color: #cfe2ff; }
+.strip-enemy .bb-name { color: #ffd2cf; }
 /* ライフ（名前の横に10個の小さな盾。残りライフ分だけ点灯） */
 .life-row {
   position: absolute; top: 50%; left: var(--life-left); transform: translateY(-50%);
@@ -817,6 +827,19 @@ body {
 }
 .rc-btn:hover { filter: brightness(1.1); }
 .rc-btn:active { transform: scale(.97); }
+
+/* ---------- ドラフト：相手が選んだカードのポップアップ ---------- */
+.draft-pick-toast { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.draft-pick-toast .dpt-title {
+  font-family: var(--mincho); font-weight: bold; color: var(--gold-bright);
+  font-size: 15px; letter-spacing: 1px; text-shadow: 0 1px 3px #000;
+}
+.draft-pick-toast .dpt-card {
+  width: 118px; cursor: default;
+  animation: dptPop .4s cubic-bezier(.2,1.6,.4,1) both;
+}
+.draft-pick-toast .dpt-card:hover { transform: none; }
+@keyframes dptPop { 0% { opacity: 0; transform: scale(.4) translateY(10px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
 
 /* ---------- ルール：アニメーションチュートリアル ---------- */
 .tutorial-wrap { max-width: 760px; margin: 0 auto; padding: 10px 14px 30px; }

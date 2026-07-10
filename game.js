@@ -220,13 +220,34 @@ const Game = (() => {
 
   function draftPick(idx) {
     if (amGuest()) { sendIntent({action: "draftPick", idx }); return; }
-    G.picks[G.picker].push(G.pool[idx]);
+    const pickerIdx = G.picker;
+    const pickedId = G.pool[idx];
+    G.picks[pickerIdx].push(pickedId);
     G.pool.splice(idx, 1);
-    G.picker = opp(G.picker);
-    if (amHost()) broadcastDraftState();
+    G.picker = opp(pickerIdx);
+    // 相手（CPU・オンラインの対戦相手）が選んだカードをポップアップで少し見せる
+    if ((G.vsCPU || G.online) && pickerIdx !== viewIdx()) showDraftPickToast(pickerIdx, pickedId);
+    if (amHost()) broadcastDraftState(pickerIdx, pickedId);
     // 残り1枚（奇数の余り）になったら、その1枚は使わずに終了
     if (G.pool.length <= 1) finishDraft();
     else renderDraft();
+  }
+
+  // 相手が選んだカードを中央にポップアップ表示（約1.8秒）
+  function showDraftPickToast(pickerIdx, cardId) {
+    const card = App.getCard(cardId);
+    if (!card) return;
+    const wrap = document.createElement("div");
+    wrap.className = "draft-pick-toast";
+    const title = document.createElement("div");
+    title.className = "dpt-title";
+    title.textContent = `${draftName(pickerIdx)} が選んだカード`;
+    wrap.appendChild(title);
+    const c = App.cardEl(card);
+    c.classList.add("dpt-card");
+    wrap.appendChild(c);
+    centerToast(wrap);
+    setTimeout(hideToast, 1800);
   }
 
   // CPUのドラフト選択：コスト効率（BP/DP/効果をコストで割る）＋マナ値を評価
@@ -533,6 +554,12 @@ const Game = (() => {
 
     const board = document.createElement("div");
     board.className = "board-bar";
+
+    // プレイヤー名（ボード画像には焼き込まず、コードで描画＝CPU/2人/オンラインで正しく出す）
+    const nameEl = document.createElement("span");
+    nameEl.className = "bb-name";
+    nameEl.textContent = p.name;
+    board.appendChild(nameEl);
 
     // ライフ（プレイヤー名の横に10個小さく並べる。残りライフ分だけ点灯）＋数値表記
     const lifeRow = document.createElement("div");
@@ -1823,8 +1850,9 @@ const Game = (() => {
   }
 
   // ホスト側：ドラフトの状態は秘密情報が無いので、そのまま丸ごと送る
-  function broadcastDraftState() {
-    Net.send({ type: "draftState", pool: G.pool, picks: G.picks, picker: G.picker, deckTarget: G.deckTarget });
+  function broadcastDraftState(lastPicker, lastPick) {
+    Net.send({ type: "draftState", pool: G.pool, picks: G.picks, picker: G.picker,
+      deckTarget: G.deckTarget, lastPicker, lastPick });
   }
   function applyDraftState(msg) {
     _awaitingAck = false;
@@ -1835,6 +1863,8 @@ const Game = (() => {
     }
     G.pool = msg.pool; G.picks = msg.picks; G.picker = msg.picker; G.deckTarget = msg.deckTarget;
     renderDraft();
+    // 相手（対戦相手）が選んだカードをポップアップ表示（自分の選択の反射は除く）
+    if (msg.lastPick != null && msg.lastPicker !== viewIdx()) showDraftPickToast(msg.lastPicker, msg.lastPick);
   }
 
   // ホスト側：ゲストが送ってきたuidから実インスタンスを解決
