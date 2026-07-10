@@ -152,38 +152,29 @@ body {
 #screen-mode .mode-group-name { font-family: var(--mincho); font-size: 17px; font-weight: bold; letter-spacing: 1px; color: var(--mode-accent-bright); }
 #screen-mode .mode-group-note { font-size: 11px; color: var(--text-dim); letter-spacing: .5px; }
 #screen-mode .mode-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
-#screen-mode .mode-group-online .mode-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#screen-mode .mode-group-online .mode-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#screen-mode .mode-group-online .mode-card:last-child { grid-column: 1 / -1; width: calc(50% - 5px); justify-self: center; }
 #screen-mode .mode-card {
-  position: relative; display: flex; align-items: center; min-width: 0; width: 100%; cursor: pointer;
-  text-align: left; background: linear-gradient(145deg, rgba(44,61,99,.82), rgba(18,27,49,.9));
-  border: 1px solid rgba(147,161,189,.3); border-radius: 11px; padding: 13px 34px 13px 12px;
-  color: var(--text); font-family: inherit; overflow: hidden;
-  box-shadow: 0 5px 14px rgba(0,0,0,.28), inset 0 1px rgba(255,255,255,.05);
-  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, background .18s ease;
-}
-#screen-mode .mode-card::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0;
-  background: linear-gradient(115deg, transparent 28%, color-mix(in srgb, var(--mode-accent) 13%, transparent), transparent 72%);
-  transform: translateX(-45%); transition: opacity .18s ease, transform .35s ease;
+  position: relative; display: flex; align-items: center; min-width: 0; width: 100%; min-height: clamp(88px, 11vw, 112px); cursor: pointer;
+  text-align: left; background: transparent; border: 0; border-radius: 13px; padding: 12px 38px 12px clamp(108px, 31%, 146px);
+  color: var(--text); font-family: inherit; overflow: hidden; isolation: isolate;
+  filter: drop-shadow(0 8px 12px rgba(0,0,0,.5));
+  transition: transform .18s ease, filter .18s ease;
 }
 #screen-mode .mode-card:hover, #screen-mode .mode-card:focus-visible {
-  transform: translateY(-2px); border-color: var(--mode-accent);
-  background: linear-gradient(145deg, rgba(51,69,108,.94), rgba(18,27,49,.96));
-  box-shadow: 0 9px 22px rgba(0,0,0,.4), 0 0 18px color-mix(in srgb, var(--mode-accent) 18%, transparent);
-  outline: none;
+  transform: translateY(-3px) scale(1.012); outline: none;
+  filter: drop-shadow(0 12px 16px rgba(0,0,0,.62)) drop-shadow(0 0 10px color-mix(in srgb, var(--mode-accent) 42%, transparent));
 }
-#screen-mode .mode-card:hover::before, #screen-mode .mode-card:focus-visible::before { opacity: 1; transform: translateX(35%); }
 #screen-mode .mode-card:active { transform: translateY(0) scale(.985); }
-#screen-mode .mode-icon {
-  position: relative; display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 50px; margin-right: 12px;
-  font-size: 25px; border: 1px solid color-mix(in srgb, var(--mode-accent) 45%, transparent); border-radius: 8px 8px 12px 12px;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--mode-accent) 16%, var(--panel)), rgba(10,16,31,.9));
-  box-shadow: inset 0 0 12px rgba(0,0,0,.35), 0 3px 8px rgba(0,0,0,.3);
+#screen-mode .mode-card-art {
+  position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: fill;
+  filter: brightness(.9) saturate(.9); transition: filter .18s ease;
 }
-#screen-mode .mode-card-copy { position: relative; display: flex; flex-direction: column; min-width: 0; }
-#screen-mode .mode-name { font-family: var(--mincho); font-size: clamp(14px, 1.7vw, 17px); font-weight: bold; color: var(--mode-accent-bright); margin-bottom: 4px; letter-spacing: .5px; line-height: 1.35; }
-#screen-mode .mode-desc { font-size: 11px; color: var(--text-dim); line-height: 1.55; }
-#screen-mode .mode-arrow { position: absolute; right: 12px; top: 50%; color: var(--mode-accent-bright); font-family: serif; font-size: 25px; line-height: 1; transform: translateY(-52%); opacity: .7; transition: transform .18s ease, opacity .18s ease; }
+#screen-mode .mode-card:hover .mode-card-art, #screen-mode .mode-card:focus-visible .mode-card-art { filter: brightness(1.12) saturate(1.05); }
+#screen-mode .mode-card-copy { position: relative; display: flex; flex-direction: column; min-width: 0; text-shadow: 0 2px 5px #000, 0 0 10px #000; }
+#screen-mode .mode-name { font-family: var(--mincho); font-size: clamp(14px, 1.8vw, 18px); font-weight: bold; color: var(--mode-accent-bright); margin-bottom: 4px; letter-spacing: .6px; line-height: 1.35; }
+#screen-mode .mode-desc { font-size: 11px; color: #b5bfd3; line-height: 1.55; }
+#screen-mode .mode-arrow { position: absolute; right: 12px; top: 50%; color: var(--mode-accent-bright); font-family: serif; font-size: 25px; line-height: 1; transform: translateY(-52%); opacity: .7; transition: transform .18s ease, opacity .18s ease; text-shadow: 0 2px 5px #000; }
 #screen-mode .mode-card:hover .mode-arrow, #screen-mode .mode-card:focus-visible .mode-arrow { transform: translate(3px, -52%); opacity: 1; }
 #screen-mode > .mode-box > .btn-ghost { margin-top: 5px; color: var(--text-dim); border: 1px solid rgba(147,161,189,.18); }
 
@@ -194,7 +185,8 @@ body {
   .mode-lead { margin-bottom: 16px; }
   #screen-mode .mode-group { padding: 10px; margin-bottom: 11px; }
   #screen-mode .mode-cards, #screen-mode .mode-group-online .mode-cards { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  #screen-mode .mode-card { min-height: 70px; padding-top: 9px; padding-bottom: 9px; }
+  #screen-mode .mode-group-online .mode-card:last-child { grid-column: auto; width: 100%; }
+  #screen-mode .mode-card { min-height: 84px; padding: 9px 34px 9px clamp(96px, 31%, 120px); }
   #screen-mode .mode-name { font-size: 15px; }
   #screen-mode .mode-desc br { display: none; }
 }
