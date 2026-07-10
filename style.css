@@ -818,6 +818,100 @@ body {
 .rc-btn:hover { filter: brightness(1.1); }
 .rc-btn:active { transform: scale(.97); }
 
+/* ---------- ルール：アニメーションチュートリアル ---------- */
+.tutorial-wrap { max-width: 760px; margin: 0 auto; padding: 10px 14px 30px; }
+.tut-head { display: flex; align-items: baseline; gap: 12px; margin: 6px 2px 10px; }
+.tut-step {
+  font-size: 12px; color: #1c1608; font-weight: bold;
+  background: linear-gradient(135deg, #f0d488, #c9a648); border-radius: 999px; padding: 3px 10px;
+}
+.tut-title { font-family: var(--mincho); font-size: clamp(17px, 4vw, 22px); font-weight: bold; color: var(--gold-bright); letter-spacing: 1px; }
+.tut-stage {
+  position: relative; min-height: 300px;
+  display: flex; flex-direction: column; justify-content: center; gap: 10px;
+  background: linear-gradient(180deg, #1a2340, #10182c);
+  border: 1px solid #d8b45a3a; border-radius: 14px; padding: 26px 14px 14px;
+  overflow: hidden;
+}
+.tut-row { display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,.25); border-radius: 10px; padding: 6px 10px; min-height: 110px; }
+.tut-row.tut-field { background: linear-gradient(180deg, rgba(58,47,39,.75), rgba(41,31,25,.75)); }
+.tut-row.tut-mana { background: linear-gradient(180deg, rgba(33,43,70,.8), rgba(19,26,44,.8)); }
+.tut-row-label {
+  writing-mode: vertical-rl; font-family: var(--mincho); font-size: 10.5px; color: #c9b070;
+  letter-spacing: 2px; flex-shrink: 0;
+}
+.tut-row-body { display: flex; gap: 10px; align-items: center; flex: 1; }
+.tut-card { width: 86px; cursor: default; flex-shrink: 0; }
+.tut-card:hover { transform: none; }
+.tut-card.rested:hover { transform: rotate(90deg) scale(.82); }
+
+.tut-school {
+  display: flex; align-items: center; gap: 10px; justify-content: center;
+  background: rgba(0,0,0,.3); border: 1px solid #d8b45a3a; border-radius: 10px; padding: 12px;
+  position: relative;
+}
+.tut-school .ts-ico { font-size: 30px; }
+.tut-school .ts-name { font-family: var(--mincho); font-weight: bold; letter-spacing: 1px; }
+.tut-school .ts-life { color: var(--red); font-weight: bold; letter-spacing: 1px; }
+.tut-school .ts-life b { color: var(--text-dim); font-size: 12px; }
+.tut-vs { text-align: center; font-family: var(--mincho); font-size: 22px; font-weight: 900; color: var(--gold-bright); letter-spacing: 4px; }
+.tut-win {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  font-family: var(--mincho); font-size: 34px; font-weight: 900; color: var(--gold-bright);
+  text-shadow: 0 0 20px rgba(240,212,136,.8), 0 2px 4px #000;
+  animation: tutPop .5s cubic-bezier(.2,1.6,.4,1) both;
+}
+
+.tut-badge {
+  position: absolute; top: -14px; left: 50%; transform: translateX(-50%);
+  white-space: nowrap; z-index: 5; pointer-events: none;
+  font-weight: bold; font-size: 13px; padding: 3px 10px; border-radius: 999px;
+  animation: tutPop .4s cubic-bezier(.2,1.6,.4,1) both;
+  box-shadow: 0 3px 8px rgba(0,0,0,.5);
+}
+.tut-badge-gold { background: linear-gradient(135deg, #f0d488, #c9a648); color: #1c1608; }
+.tut-badge-blue { background: linear-gradient(135deg, #5a8de0, #3a5fa0); color: #fff; }
+.tut-badge-dmg  { background: linear-gradient(135deg, #e05555, #8e3131); color: #fff; }
+.tut-badge-sick { background: #2a3350; color: #cdd6e8; border: 1px solid #d8b45a55; }
+
+@keyframes tutPop { 0% { opacity: 0; transform: translateX(-50%) scale(.3); } 100% { opacity: 1; transform: translateX(-50%) scale(1); } }
+.tut-card.tut-pop { animation: tutCardPop .5s cubic-bezier(.2,1.6,.4,1); }
+@keyframes tutCardPop { 0% { transform: scale(.3); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.tut-attack { transform: translateY(-18px) scale(1.06); box-shadow: 0 0 16px rgba(255,140,80,.7) !important; transition: transform .5s, box-shadow .5s; }
+.tut-attack-down { transform: translateY(14px) scale(1.04); box-shadow: 0 0 14px rgba(90,140,220,.7) !important; transition: transform .5s, box-shadow .5s; }
+.tut-out { opacity: .15; filter: grayscale(1); transition: opacity .8s, filter .8s; }
+.tut-shake { animation: shakeScreen .4s ease-in-out; }
+
+.tut-rare-wrap { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0 auto; }
+.tut-rare-pile {
+  width: 90px; aspect-ratio: 260 / 370;
+  background: center/contain no-repeat url("img/battle/rare-pile.png");
+  filter: drop-shadow(0 0 10px rgba(240,212,136,.6));
+}
+.tut-rare-label { font-size: 12px; color: var(--gold-bright); font-family: var(--mincho); }
+.tut-rare-reveal { position: relative; margin: 8px auto 0; width: 110px; }
+.tut-rare-reveal .tut-card { width: 110px; }
+
+.tut-caption {
+  margin-top: 12px; font-size: 15px; line-height: 1.9; text-align: center;
+  background: rgba(0,0,0,.25); border-radius: 10px; padding: 10px 14px;
+}
+.tut-caption b { color: var(--gold-bright); }
+.tut-controls { display: flex; gap: 10px; justify-content: center; margin-top: 12px; }
+.tut-controls .btn { min-width: 100px; }
+.tut-dots { display: flex; gap: 7px; justify-content: center; margin-top: 12px; }
+.tut-dot { width: 10px; height: 10px; border-radius: 50%; background: #ffffff2a; cursor: pointer; transition: background .15s, transform .15s; }
+.tut-dot.on { background: var(--gold-bright); transform: scale(1.25); }
+.tut-summary { font-size: 14.5px; line-height: 2.1; text-align: left; margin: 0 auto; }
+.tut-start-btn { margin: 16px auto 0; display: block; max-width: 280px; }
+
+.rules-text-details { margin-top: 22px; }
+.rules-text-details summary {
+  cursor: pointer; font-family: var(--mincho); color: var(--gold-bright);
+  font-size: 15px; padding: 10px 14px; background: rgba(0,0,0,.25); border-radius: 10px;
+}
+.rules-text-details .rules-body { padding-top: 4px; }
+
 /* ---------- ホバー拡大プレビュー ---------- */
 #hover-preview {
   position: fixed; top: 50%; transform: translateY(-50%);

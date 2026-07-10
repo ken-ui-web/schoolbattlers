@@ -1,13 +1,14 @@
 // ============================================
-// スクールバトラーズ - 初期カードデータ（45種類）
+// スクールバトラーズ - 初期カードデータ
 // カードの追加は「過去のカード」フォルダに画像を入れて反映します
 // rare: true …ドラフト対象外、共用「レア山札」になる
+// token: true …進化などの効果でのみ場に出る特別カード（ドラフト・デッキ・レア山札の対象外）
 // kind: "student"（生徒）/"teacher"（先生）/"object"（物・その他）
 //       ドラフト画面では「人物」／「設備・出来事」（effectの有無でさらに分ける）に表示
 // female: true …「女の子」カード（命の前髪の対象など）
 // 特殊効果のロジックは game.js の効果エンジンでカードidごとに実装
 // ============================================
-const SEED_DATA_VERSION = 9;
+const SEED_DATA_VERSION = 10;
 
 const SEED_CARDS = [
   // ---------- コスト1 ----------
@@ -20,7 +21,8 @@ const SEED_CARDS = [
   { id: "sasaki", name: "やたら日程に詳しい 佐々木さん", cost: 1, stars: 2, bp: 200, dp: 0, kind: "student", female: true, effect: "", image: "cards/sasaki.jpg" },
   { id: "takahashi", name: "休んでゲームしまくってる 高橋くん", cost: 1, stars: 1, bp: 100, dp: 0, kind: "student", effect: "", image: "cards/takahashi.jpg" },
   { id: "taiikukan", name: "体育館", cost: 1, stars: 1, bp: 300, dp: 0, kind: "object", effect: "", image: "cards/taiikukan.jpg" },
-  { id: "jijitsu", name: "信じがたい事実", cost: 1, stars: 1, bp: 100, dp: 0, kind: "object", effect: "このカードが破壊されるとき、相手陣営のカードを１枚破壊する", image: "cards/jijitsu.jpg" },
+  { id: "jijitsu", name: "信じがたい事実", cost: 1, stars: 1, bp: 100, dp: 0, kind: "object", effect: "このカードをレストしたターン、生徒カードのBP−500", image: "cards/jijitsu.jpg" },
+  { id: "takahashi2", name: "イメチェンした 高橋くん", cost: 1, stars: 1, bp: 2200, dp: 2, kind: "student", token: true, effect: "「1年に1度だけ見かけるSCの温田さん」の効果で「休んでゲームしまくってる 高橋くん」から変身して場に出る（デッキには入らない）", image: "cards/takahashi2.jpg" },
   { id: "sakura", name: "入学式前に散る桜", cost: 1, stars: 1, bp: 300, dp: 0, kind: "object", effect: "", image: "cards/sakura.jpg" },
   { id: "hanbirakinome", name: "半開きの目", cost: 1, stars: 1, bp: 300, dp: 0, kind: "object", effect: "", image: "cards/hanbirakinome.jpg" },
   { id: "sugiyama", name: "塾行ってないのに学年トップの杉山さん", cost: 1, stars: 1, bp: 300, dp: 1, kind: "student", female: true, effect: "", image: "cards/sugiyama.jpg" },
@@ -49,6 +51,7 @@ const SEED_CARDS = [
   { id: "yukisensei", name: "誰もが見惚れる 結城先生", cost: 3, stars: 2, bp: 1300, dp: 1, kind: "teacher", effect: "", image: "cards/yukisensei.jpg" },
   { id: "kochosensei", name: "校長先生", cost: 3, stars: 2, bp: 500, dp: 4, kind: "teacher", effect: "このカードをレスト状態にすることで、山札から１枚カードを引ける", image: "cards/kochosensei.jpg" },
   { id: "mogi", name: "浮きヘルの茂木", cost: 3, stars: 1, bp: 700, dp: 2, kind: "student", effect: "ブロックに成功したとき、アクティブ状態に戻る", image: "cards/mogi.jpg" },
+  { id: "onda", name: "1年に1度だけ見かけるSCの温田さん", cost: 3, stars: 1, bp: 900, dp: 1, kind: "teacher", effect: "このカードをレスト状態にすることで、自分の校庭の「休んでゲームしまくってる 高橋くん」を「イメチェンした 高橋くん」に変える", image: "cards/onda.jpg" },
   { id: "hakushu", name: "広がらない拍手", cost: 3, stars: 1, bp: 700, dp: 0, kind: "object", effect: "このカードをレスト状態にすることで、選択したカードのBPを700下げる（このターン）", image: "cards/hakushu.jpg" },
   // ---------- コスト4 ----------
   { id: "maegami", name: "命の前髪", cost: 4, stars: 1, bp: 500, dp: 0, kind: "object", effect: "自陣の女の子は BP+500 DP+1", image: "cards/maegami.jpg", rare: true },
@@ -59,6 +62,7 @@ const SEED_CARDS = [
   { id: "ogino", name: "アフリカ系 転校生 オギノくん", cost: 5, stars: 1, bp: 1800, dp: 3, kind: "student", effect: "", image: "cards/ogino.jpg", rare: true },
   { id: "ochiai", name: "デジタル系男子 落合先輩", cost: 5, stars: 2, bp: 1700, dp: 2, kind: "student", effect: "", image: "cards/ochiai.jpg", rare: true },
   { id: "yoshizawa", name: "学校１怖い体育教師 吉澤", cost: 5, stars: 1, bp: 2000, dp: 2, kind: "teacher", effect: "", image: "cards/yoshizawa.jpg" },
+  { id: "hinan", name: "実際そんな訳にはいかない避難訓練", cost: 5, stars: 1, bp: 100, dp: 0, kind: "object", effect: "このカードをレスト状態にすることで、校庭にあるカード１枚を持ち主の校舎へ移動する", image: "cards/hinan.jpg" },
   // ---------- コスト6以上 ----------
   { id: "tsureshon", name: "連れション", cost: 6, stars: 3, bp: 100, dp: 0, kind: "object", effect: "このカードが破壊されるとき、相手陣営のカードを１枚破壊する", image: "cards/tsureshon.jpg", rare: true },
   { id: "kocho", name: "ブチ切れの校長先生", cost: 7, stars: 2, bp: 2500, dp: 5, kind: "teacher", effect: "", image: "cards/kocho.jpg", rare: true }

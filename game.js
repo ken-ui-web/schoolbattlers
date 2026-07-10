@@ -10,7 +10,7 @@ const Game = (() => {
   const RARE_DRAW_COST = 4;
 
   // 破壊されたとき道連れにする効果を持つカード
-  const REVENGE = new Set(["jijitsu", "tsureshon"]);
+  const REVENGE = new Set(["tsureshon"]);
   // 攻撃がブロックされないカード
   const UNBLOCKABLE = new Set(["takeda"]);
   // 校庭に出たターンから攻撃できるが、そのターンの終わりに自動で下校するカード（召喚酔いなし）
@@ -22,7 +22,10 @@ const Game = (() => {
     miyano: "レストして相手の校舎カードを1枚破壊",
     taifu: "レストして手札の生徒を校舎へ出す",
     hakushu: "レストして相手カードのBPを700下げる",
-    kurihara: "レストして相手の手札を見る"
+    kurihara: "レストして相手の手札を見る",
+    jijitsu: "レストしてこのターン生徒全員のBP−500",
+    onda: "レストして高橋くんをイメチェンさせる",
+    hinan: "レストして校庭のカード1枚を校舎へ移動"
   };
   const ACTIVATED = new Set(Object.keys(ACT_LABEL));
 
@@ -107,7 +110,8 @@ const Game = (() => {
 
   // ---------- プール構築 ----------
   function buildPool() {
-    const normals = App.getCards().filter(c => !c.rare);
+    // レアと進化専用（token）カードはドラフト・デッキに入らない
+    const normals = App.getCards().filter(c => !c.rare && !c.token);
     if (normals.length < 2) { alert("通常カードが足りません。"); return null; }
     return shuffle(normals.map(c => c.id));
   }
@@ -225,10 +229,14 @@ const Game = (() => {
     else renderDraft();
   }
 
-  // CPUのドラフト選択：強い（価値の高い）カードを優先
+  // CPUのドラフト選択：コスト効率（BP/DP/効果をコストで割る）＋マナ値を評価
+  // DPは勝利条件に直結するので重めに評価する
   function cpuDraftPick() {
     if (!G.pool.length) { finishDraft(); return; }
-    const val = id => { const c = App.getCard(id) || FALLBACK_CARD; return c.bp + (c.effect ? 600 : 0) + c.dp * 120 + c.stars * 50; };
+    const val = id => {
+      const c = App.getCard(id) || FALLBACK_CARD;
+      return (c.bp + c.dp * 400 + (c.effect ? 600 : 0)) / (c.cost + 1) + c.stars * 60;
+    };
     let bi = 0, bv = -1;
     G.pool.forEach((id, i) => { const v = val(id); if (v > bv) { bv = v; bi = i; } });
     draftPick(bi);
@@ -948,6 +956,9 @@ const Game = (() => {
       case "taifu": return effTaifu(ci);
       case "hakushu": return effHakushu(ci);
       case "kurihara": return effKurihara(ci);
+      case "jijitsu": return effJijitsu(ci);
+      case "onda": return effOnda(ci);
+      case "hinan": return effHinan(ci);
     }
   }
 
@@ -1040,6 +1051,85 @@ const Game = (() => {
     if (!cards.length) body.textContent = "相手の手札は空です。";
     cards.forEach(h => body.appendChild(App.cardEl(cardOf(h))));
     App.modal(`相手（${targetName}）の手札`, body, [{ label: "閉じる" }]);
+  }
+
+  // 信じがたい事実：レストしたターン、場の生徒カード全員のBP−500
+  function effJijitsu(ci) {
+    if (amGuest()) { sendIntent({ action: "actEffect", uid: ci.uid, sub: "jijitsu" }); return; }
+    applyJijitsu(ci);
+  }
+  function applyJijitsu(ci) {
+    ci.rested = true;
+    let count = 0;
+    [0, 1].forEach(i => {
+      G.players[i].field.forEach(x => {
+        if (cardOf(x).kind === "student") {
+          x.tempBpDown = (x.tempBpDown || 0) + 500;
+          x._dbfBy = G.active;
+          count++;
+        }
+      });
+    });
+    log(`✨「${cardOf(ci).name}」の効果：生徒カード${count}枚のBPを500下げた（このターン）`);
+    renderGame();
+  }
+
+  // 温田さん：自分の校庭の「休んでゲームしまくってる 高橋くん」を「イメチェンした 高橋くん」に変える
+  function effOnda(ci) {
+    const me = G.players[G.active];
+    const takahashi = me.field.find(x => x.cid === "takahashi");
+    if (!takahashi) { App.modal("対象なし", "自分の校庭に「休んでゲームしまくってる 高橋くん」がいません。", [{ label: "閉じる" }]); return; }
+    if (amGuest()) { sendIntent({ action: "actEffect", uid: ci.uid, sub: "onda" }); return; }
+    applyOnda(ci);
+  }
+  function applyOnda(ci) {
+    const me = G.players[G.active];
+    const idx = me.field.findIndex(x => x.cid === "takahashi");
+    if (idx < 0) return;
+    const old = me.field[idx];
+    const evolved = inst("takahashi2");
+    evolved.rested = old.rested; // 状態（レスト・召喚酔い）は引き継ぐ
+    evolved.sick = old.sick;
+    me.field[idx] = evolved;
+    ci.rested = true;
+    log(`✨「${cardOf(ci).name}」の効果：「休んでゲームしまくってる 高橋くん」が「イメチェンした 高橋くん」に変身！！`);
+    renderGame();
+    // 変身演出（旧カード ⇒ 新カード）
+    const wrap = document.createElement("div");
+    wrap.className = "atk-announce";
+    const title = document.createElement("div");
+    title.className = "aa-title";
+    title.textContent = "✨ イメチェン！！ ✨";
+    wrap.appendChild(title);
+    const row = document.createElement("div");
+    row.className = "aa-row";
+    const a = App.cardEl(App.getCard("takahashi")); a.classList.add("aa-card");
+    row.appendChild(a);
+    const arrow = document.createElement("div"); arrow.className = "aa-arrow"; arrow.textContent = "⇒";
+    row.appendChild(arrow);
+    const b = App.cardEl(App.getCard("takahashi2")); b.classList.add("aa-card");
+    row.appendChild(b);
+    wrap.appendChild(row);
+    centerToast(wrap);
+    setTimeout(hideToast, 2400);
+  }
+
+  // 避難訓練：校庭にあるカード1枚を持ち主の校舎（マナ）へ移動する
+  function effHinan(ci) {
+    const targets = [...G.players[0].field, ...G.players[1].field].filter(x => x !== ci);
+    if (!targets.length) { App.modal("対象なし", "校庭に対象カードがありません。", [{ label: "閉じる" }]); return; }
+    chooseCard(targets, "校舎へ移動させるカードを選ぶ", (t) => {
+      if (amGuest()) { sendIntent({ action: "actEffect", uid: ci.uid, sub: "hinan", targetUid: t.uid }); return; }
+      applyHinan(ci, t);
+    }, { note: "自分・相手どちらの校庭のカードでも選べます（持ち主の校舎へ移動）" });
+  }
+  function applyHinan(ci, t) {
+    const owner = ownerOf(t);
+    if (owner < 0) return;
+    ci.rested = true;
+    moveCard(G.players[owner].field, G.players[owner].mana, t);
+    log(`✨「${cardOf(ci).name}」の効果：「${cardOf(t).name}」は${pname(owner)}の校舎へ移動（避難）した`);
+    renderGame();
   }
 
   // ---------- 自分の校庭カードメニュー ----------
@@ -1348,9 +1438,12 @@ const Game = (() => {
       .filter(b => battleBP(cpu, b, atk) > atkBp)
       .sort((a, b) => effBP(cpu, a) - effBP(cpu, b));
     if (winners.length) return winners[0];
-    // ② 直接攻撃で致死なら、最弱カードで身代わりブロック
-    if (isFace && G.players[cpu].life <= effDP(human, atk)) {
-      return blockers.slice().sort((a, b) => effBP(cpu, a) - effBP(cpu, b))[0];
+    // ② 直接攻撃が致死級（受けるとライフ2以下になる）なら、最弱カードで身代わりブロック
+    if (isFace) {
+      const dmg = effDP(human, atk);
+      if (G.players[cpu].life <= dmg || G.players[cpu].life - dmg <= 2) {
+        return blockers.slice().sort((a, b) => effBP(cpu, a) - effBP(cpu, b))[0];
+      }
     }
     return null;
   }
@@ -1405,8 +1498,43 @@ const Game = (() => {
   function cpuPhaseMana() {
     if (G.winner !== null) return;
     const name = cpuPlaceMana();
-    if (name) { renderGame(); centerToast(`CPUが「${name}」をマナに置いた`); setTimeout(cpuPhaseSummon, 1250); }
-    else cpuPhaseSummon();
+    if (name) { renderGame(); centerToast(`CPUが「${name}」をマナに置いた`); setTimeout(cpuPhaseRareDraw, 1250); }
+    else cpuPhaseRareDraw();
+  }
+
+  // CPUもマナに余裕があれば「転校生を迎える」（レア山札）を使う
+  function cpuPhaseRareDraw() {
+    if (G.winner !== null) return;
+    if (cpuRareDrawIfGood()) {
+      renderGame();
+      centerToast(`🌟 CPUが転校生を迎えた！（レア山札から1枚）`);
+      setTimeout(cpuPhaseSummon, 1350);
+      return;
+    }
+    cpuPhaseSummon();
+  }
+
+  function cpuRareDrawIfGood() {
+    if (!G.rareDeck.length) return false;
+    const p = G.players[G.cpuIdx];
+    const bank = p.manaBank || 0;
+    const activeMana = p.mana.filter(m => !m.rested);
+    const avail = bank + activeMana.reduce((s, m) => s + manaValue(G.cpuIdx, m), 0);
+    if (avail < RARE_DRAW_COST) return false;
+    // 引く条件：マナに余裕がある（レア後も2マナ残る）か、手札に出せるカードがない
+    const anyPlayable = p.hand.some(h => { const c = cardOf(h); return c.cost <= avail && (c.bp > 0 || c.dp > 0 || c.effect); });
+    if (!(avail >= RARE_DRAW_COST + 2 || !anyPlayable)) return false;
+    // 支払い（小さいマナから。残高も使う）
+    const remaining = Math.max(0, RARE_DRAW_COST - bank);
+    const sorted = activeMana.slice().sort((a, b) => manaValue(G.cpuIdx, a) - manaValue(G.cpuIdx, b));
+    let acc = 0; const toRest = [];
+    for (const m of sorted) { if (acc >= remaining) break; toRest.push(m); acc += manaValue(G.cpuIdx, m); }
+    toRest.forEach(m => m.rested = true);
+    p.manaBank = bank + acc - RARE_DRAW_COST;
+    const ci = G.rareDeck.pop();
+    p.hand.push(ci);
+    log(`${p.name}：マナ${RARE_DRAW_COST}を消費してレア山札から1枚引いた！（残り${G.rareDeck.length}枚）`);
+    return true;
   }
 
   function cpuPhaseSummon() {
@@ -1441,7 +1569,7 @@ const Game = (() => {
     const killable = G.players[human].field
       .filter(t => battleBP(cpu, atk, t) > effBP(human, t))
       .sort((a, b) => effBP(human, b) - effBP(human, a));
-    const threat = killable.find(t => effBP(human, t) >= 700);
+    const threat = killable.find(t => effBP(human, t) >= 500);
     if (threat) {
       centerToast(attackToastNode("CPU", atk, threat));
       setTimeout(() => attackCard(atk, threat, next), 1100);
@@ -1495,7 +1623,7 @@ const Game = (() => {
       return c.cost <= avail && (c.bp > 0 || c.dp > 0 || c.effect);
     });
     if (!affordable.length) return null;
-    const sval = ci => { const c = cardOf(ci); return c.bp + (c.effect ? 600 : 0) + c.dp * 120; };
+    const sval = ci => { const c = cardOf(ci); return c.bp + (c.effect ? 600 : 0) + c.dp * 300; };
     affordable.sort((a, b) => sval(b) - sval(a));
     const pick = affordable[0];
     const cost = cardOf(pick).cost;
@@ -1512,10 +1640,11 @@ const Game = (() => {
     return nm;
   }
 
-  // CPUの起動効果を1つだけ発動（宮野＝相手マナ破壊 / プリント群＝ドロー）
+  // CPUの起動効果を1つだけ発動（宮野・ドロー系・温田さん・台風）
   function cpuUseOneEffect() {
     const cpu = G.cpuIdx, human = opp(cpu);
-    for (const ci of G.players[cpu].field.filter(c => !c.rested && !c.sick)) {
+    const p = G.players[cpu];
+    for (const ci of p.field.filter(c => !c.rested && !c.sick)) {
       if (ci.cid === "miyano") {
         const cand = G.players[human].mana.filter(m => !REVENGE.has(m.cid)); // 道連れ持ちは避ける
         if (cand.length) {
@@ -1525,11 +1654,25 @@ const Game = (() => {
           destroyCard(human, t, "宮野さんの効果");
           return `CPUの「${cardOf(ci).name}」が校舎のカードを破壊！`;
         }
-      } else if (ci.cid === "printgun" && G.players[cpu].hand.length < 3 && G.players[cpu].deck.length) {
+      } else if ((ci.cid === "printgun" || ci.cid === "kochosensei") && p.hand.length < 4 && p.deck.length) {
         ci.rested = true;
-        G.players[cpu].hand.push(G.players[cpu].deck.pop());
+        p.hand.push(p.deck.pop());
         log(`✨CPUの「${cardOf(ci).name}」効果：山札から1枚引いた`);
         return `CPUの「${cardOf(ci).name}」が1枚ドロー`;
+      } else if (ci.cid === "onda" && p.field.some(x => x.cid === "takahashi")) {
+        applyOnda(ci);
+        return `CPUの温田さん：高橋くんがイメチェン！！`;
+      } else if (ci.cid === "taifu") {
+        // 手札の弱い生徒をマナに変えて加速（手札は最低1枚残す）
+        const keepVal = h => { const c = cardOf(h); return c.bp + (c.effect ? 3000 : 0) + (c.rare ? 6000 : 0); };
+        const students = p.hand.filter(h => cardOf(h).kind === "student");
+        if (students.length && p.hand.length >= 2) {
+          ci.rested = true;
+          const t = students.sort((a, b) => keepVal(a) - keepVal(b))[0];
+          moveCard(p.hand, p.mana, t);
+          log(`✨CPUの「${cardOf(ci).name}」効果：「${cardOf(t).name}」を校舎に出した`);
+          return `CPUの台風：手札の生徒を校舎へ！`;
+        }
       }
     }
     return null;
@@ -1765,6 +1908,9 @@ const Game = (() => {
       case "taifu": return applyTaifu(ci, findByUid(msg.targetUid));
       case "hakushu": return applyHakushu(ci, findByUid(msg.targetUid));
       case "kurihara": return applyKurihara(ci);
+      case "jijitsu": return applyJijitsu(ci);
+      case "onda": return applyOnda(ci);
+      case "hinan": return applyHinan(ci, findByUid(msg.targetUid));
     }
   }
 
