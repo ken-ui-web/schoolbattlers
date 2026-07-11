@@ -143,10 +143,14 @@ body {
   text-align: left; margin: 0 3px 10px; color: var(--text); text-shadow: 0 1px 3px #000;
 }
 #screen-mode .mode-group-icon {
-  display: grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px;
+  display: block; position: relative; flex: 0 0 42px; width: 42px; height: 42px; overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--mode-accent) 58%, transparent); border-radius: 50%;
-  background: color-mix(in srgb, var(--mode-accent) 12%, rgba(10,16,31,.85));
-  box-shadow: inset 0 0 12px color-mix(in srgb, var(--mode-accent) 12%, transparent);
+  background: #090e1b;
+  box-shadow: inset 0 0 12px rgba(0,0,0,.65), 0 0 10px color-mix(in srgb, var(--mode-accent) 24%, transparent);
+}
+#screen-mode .mode-group-icon img {
+  width: 100%; height: 100%; object-fit: cover; object-position: left center;
+  filter: brightness(1.15) saturate(.95); transform: scale(1.08);
 }
 #screen-mode .mode-group-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; min-width: 0; }
 #screen-mode .mode-group-name { font-family: var(--mincho); font-size: 17px; font-weight: bold; letter-spacing: 1px; color: var(--mode-accent-bright); }

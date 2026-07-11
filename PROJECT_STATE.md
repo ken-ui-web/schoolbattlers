@@ -31,7 +31,8 @@
 │  ├─ style.css    … 全スタイル
 │  ├─ cards/       … カード画像49枚（{id}.jpg、幅560px・JPEG品質82）
 │  ├─ img/         … メニュー素材＋ img/battle/ にバトル画面素材（背景・ゾーン・ボード枠・ライフ・ボタン・レア山札）
-│  │               ＋ img/modes/ にモード選択7ボタンの背景画像（AI生成、Codex作）
+│  │               ＋ img/modes/ にモード選択7ボタンの背景画像PNG（AI生成・背景透過、Codex作）。
+│  │                 グループ見出しの丸メダリオンにも同じ画像の紋章部分を再利用
 │  ├─ AGENTS.md    … Codex用の作業ガイド（リポジトリ内で自己完結）
 │  ├─ CLAUDE.md    … リポジトリ単体で開いた場合のClaude用ポインタ（→AGENTS.md）
 │  ├─ PROJECT_STATE.md（このファイル。両エージェント共通の仕様書）
