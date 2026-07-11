@@ -38,7 +38,9 @@ const Game = (() => {
     kurihara: "レストして相手の手札を見る",
     jijitsu: "レストしてこのターン生徒全員のBP−500",
     onda: "レストして高橋くんをイメチェンさせる",
-    hinan: "レストして校庭のカード1枚を校舎へ移動"
+    hinan: "レストして校庭のカード1枚を校舎へ移動",
+    daisouji: "レストして物カードの数×200、相手カードのBPを下げる",
+    kurasugae: "レストして生徒4人以上なら自陣の生徒全員DP+1"
   };
   const ACTIVATED = new Set(Object.keys(ACT_LABEL));
 
@@ -74,6 +76,7 @@ const Game = (() => {
     let bp = c.bp;
     const own = G.players[ownerIdx];
     if (c.female) bp += 500 * own.field.filter(x => x.cid === "maegami").length; // 命の前髪
+    if (c.female) bp += 200 * own.field.filter(x => x.cid === "gasshoubu").length; // 放課後の合唱部
     if (ci.cid === "suzuki" && hasInPlay(own, "sharp")) bp += 500;                // 鈴木×シャーペン
     if (G.rule && G.rule.id === "sports_day" && c.kind === "student") bp += 300;  // 今日の校則：体育の日
     bp -= (ci.tempBpDown || 0);                                                    // 広がらない拍手
@@ -85,6 +88,7 @@ const Game = (() => {
     const own = G.players[ownerIdx];
     if (c.female) dp += 1 * own.field.filter(x => x.cid === "maegami").length;
     if (ci.cid === "suzuki" && hasInPlay(own, "sharp")) dp += 1;
+    dp += (ci.tempDpUp || 0); // クラス替えの発表
     return Math.max(0, dp);
   }
   // 戦闘時BP（対戦相手の種別による補正込み）
@@ -389,15 +393,25 @@ const Game = (() => {
     // 相手ターンが始まったので、直前に召喚したカードの召喚酔い（💤表示）は解除する
     // （召喚酔い中でもブロックはできるため、相手ターンではもう酔い表示を残さない）
     G.players[opp(playerIdx)].field.forEach(c => { c.sick = false; });
-    // 自分がかけた一時デバフ（広がらない拍手）を解除
+    // 自分がかけた一時デバフ（広がらない拍手・大掃除の号令）を解除
     [...G.players[0].field, ...G.players[1].field, ...G.players[0].mana, ...G.players[1].mana]
       .forEach(x => { if (x._dbfBy === playerIdx) { x.tempBpDown = 0; x._dbfBy = null; } });
+    // 自分がかけた一時バフ（クラス替えの発表）を解除
+    [...G.players[0].field, ...G.players[1].field]
+      .forEach(x => { if (x._buffBy === playerIdx) { x.tempDpUp = 0; x._buffBy = null; } });
     // ドロー
     if (p.deck.length > 0) {
       p.hand.push(p.deck.pop());
       log(`${p.name}：カードを1枚引いた（山札 残り${p.deck.length}枚）`);
     } else {
       log(`${p.name}：山札が無いためドローできない`);
+    }
+    // 長引く職員会議：自陣に先生カードが2人以上いるなら、ターン開始時にもう1枚引く
+    if (p.field.some(x => x.cid === "kaigi") && p.field.filter(x => cardOf(x).kind === "teacher").length >= 2) {
+      if (p.deck.length > 0) {
+        p.hand.push(p.deck.pop());
+        log(`✨「長引く職員会議」の効果：${p.name}がもう1枚引いた（山札 残り${p.deck.length}枚）`);
+      }
     }
     // 今日の校則「持久走」：手札は5枚まで。超えた分はコストが低い順に山札の下へ戻す
     if (G.rule && G.rule.id === "marathon" && p.hand.length > 5) {
@@ -1064,6 +1078,8 @@ const Game = (() => {
       case "jijitsu": return effJijitsu(ci);
       case "onda": return effOnda(ci);
       case "hinan": return effHinan(ci);
+      case "daisouji": return effDaisouji(ci);
+      case "kurasugae": return effKurasugae(ci);
     }
   }
 
@@ -1128,6 +1144,45 @@ const Game = (() => {
     t.tempBpDown = (t.tempBpDown || 0) + 700;
     t._dbfBy = G.active;
     log(`✨「${cardOf(ci).name}」の効果：「${cardOf(t).name}」のBPを700下げた（このターン）`);
+    renderGame();
+  }
+
+  // 大掃除の号令：自陣の物カードの数×200、相手カード1枚のBPを下げる
+  function effDaisouji(ci) {
+    const en = opp(G.active);
+    const targets = G.players[en].field;
+    if (!targets.length) { App.modal("対象なし", "相手の校庭にカードがありません。", [{ label: "閉じる" }]); return; }
+    chooseCard(targets, "BPを下げる相手カードを選ぶ", (t) => {
+      if (amGuest()) { sendIntent({action: "actEffect", uid: ci.uid, sub: "daisouji", targetUid: t.uid }); return; }
+      applyDaisouji(ci, t);
+    });
+  }
+  function applyDaisouji(ci, t) {
+    const own = G.players[G.active];
+    ci.rested = true;
+    const count = own.field.filter(x => cardOf(x).kind === "object").length;
+    const reduce = count * 200;
+    t.tempBpDown = (t.tempBpDown || 0) + reduce;
+    t._dbfBy = G.active;
+    log(`✨「${cardOf(ci).name}」の効果：物カード${count}枚分、「${cardOf(t).name}」のBPを${reduce}下げた（このターン）`);
+    renderGame();
+  }
+
+  // クラス替えの発表：自陣の生徒が4人以上いるなら、自陣の生徒全員DP+1
+  function effKurasugae(ci) {
+    if (amGuest()) { sendIntent({action: "actEffect", uid: ci.uid, sub: "kurasugae" }); return; }
+    applyKurasugae(ci);
+  }
+  function applyKurasugae(ci) {
+    const own = G.players[G.active];
+    ci.rested = true;
+    const students = own.field.filter(x => cardOf(x).kind === "student");
+    if (students.length >= 4) {
+      students.forEach(x => { x.tempDpUp = (x.tempDpUp || 0) + 1; x._buffBy = G.active; });
+      log(`✨「${cardOf(ci).name}」の効果：生徒${students.length}人、全員DP+1した（このターン）`);
+    } else {
+      log(`✨「${cardOf(ci).name}」の効果：自陣の生徒が4人未満のため不発`);
+    }
     renderGame();
   }
 
@@ -2029,6 +2084,8 @@ const Game = (() => {
       case "jijitsu": return applyJijitsu(ci);
       case "onda": return applyOnda(ci);
       case "hinan": return applyHinan(ci, findByUid(msg.targetUid));
+      case "daisouji": return applyDaisouji(ci, findByUid(msg.targetUid));
+      case "kurasugae": return applyKurasugae(ci);
     }
   }
 

@@ -8,7 +8,7 @@
 // female: true …「女の子」カード（命の前髪の対象など）
 // 特殊効果のロジックは game.js の効果エンジンでカードidごとに実装
 // ============================================
-const SEED_DATA_VERSION = 10;
+const SEED_DATA_VERSION = 11;
 
 const SEED_CARDS = [
   // ---------- コスト1 ----------
@@ -42,6 +42,8 @@ const SEED_CARDS = [
   { id: "printgun", name: "奥に固まりしプリント群", cost: 2, stars: 1, bp: 300, dp: 0, kind: "object", effect: "このカードをレスト状態にすることで、山札からカードを１枚引ける", image: "cards/printgun.jpg" },
   { id: "aoki", name: "座ったまま眠る最前列の青木", cost: 2, stars: 2, bp: 0, dp: 0, kind: "student", effect: "", image: "cards/aoki.jpg" },
   { id: "kurihara", name: "たぶん見えてない栗原くん", cost: 2, stars: 1, bp: 800, dp: 0, kind: "student", effect: "このカードをレスト状態にすることで、相手の手札をすべて見ることができる", image: "cards/kurihara.jpg" },
+  { id: "gasshoubu", name: "放課後の合唱部", cost: 2, stars: 1, bp: 400, dp: 1, kind: "object", effect: "自陣の女の子カード1人につきBP+200", image: "cards/gasshoubu.jpg" },
+  { id: "daisouji", name: "大掃除の号令", cost: 2, stars: 1, bp: 200, dp: 0, kind: "object", effect: "このカードをレスト状態にすることで、自陣の物カードの数×200、相手カード1枚のBPを下げる（このターン）", image: "cards/daisouji.jpg" },
   // ---------- コスト3 ----------
   { id: "yamada", name: "ノリ分かってない山田くん", cost: 3, stars: 1, bp: 800, dp: 2, kind: "student", effect: "", image: "cards/yamada.jpg" },
   { id: "miyano", name: "すぐチクる 宮野さん", cost: 3, stars: 1, bp: 300, dp: 0, kind: "student", female: true, effect: "このカードをレスト状態にすることで、相手陣営の校舎にあるカードを１枚破壊できる", image: "cards/miyano.jpg" },
@@ -53,11 +55,13 @@ const SEED_CARDS = [
   { id: "mogi", name: "浮きヘルの茂木", cost: 3, stars: 1, bp: 700, dp: 2, kind: "student", effect: "ブロックに成功したとき、アクティブ状態に戻る", image: "cards/mogi.jpg" },
   { id: "onda", name: "1年に1度だけ見かけるSCの温田さん", cost: 3, stars: 1, bp: 900, dp: 1, kind: "teacher", effect: "このカードをレスト状態にすることで、自分の校庭の「休んでゲームしまくってる 高橋くん」を「イメチェンした 高橋くん」に変える", image: "cards/onda.jpg" },
   { id: "hakushu", name: "広がらない拍手", cost: 3, stars: 1, bp: 700, dp: 0, kind: "object", effect: "このカードをレスト状態にすることで、選択したカードのBPを700下げる（このターン）", image: "cards/hakushu.jpg" },
+  { id: "kaigi", name: "長引く職員会議", cost: 3, stars: 1, bp: 300, dp: 0, kind: "object", effect: "自分のターン開始時、自陣に先生カードが2人以上いるなら山札から1枚引く", image: "cards/kaigi.jpg" },
   // ---------- コスト4 ----------
   { id: "maegami", name: "命の前髪", cost: 4, stars: 1, bp: 500, dp: 0, kind: "object", effect: "自陣の女の子は BP+500 DP+1", image: "cards/maegami.jpg", rare: true },
   { id: "shindo", name: "ソプラノのエース 神道さん", cost: 4, stars: 1, bp: 2000, dp: 2, kind: "student", female: true, effect: "", image: "cards/shindo.jpg", rare: true },
   { id: "suzuki", name: "ペン回しマスター 鈴木", cost: 4, stars: 1, bp: 1100, dp: 1, kind: "student", effect: "場に『改造したシャープペンシル』があるとき、BP+500 DP+1", image: "cards/suzuki.jpg" },
   { id: "obata", name: "突然いなくなった 小幡先生", cost: 4, stars: 1, bp: 1900, dp: 1, kind: "teacher", effect: "校庭に出たターンから攻撃できるが、そのターンで下校する", image: "cards/obata.jpg" },
+  { id: "kurasugae", name: "クラス替えの発表", cost: 4, stars: 1, bp: 100, dp: 0, kind: "object", effect: "このカードをレスト状態にすることで、自陣の生徒が4人以上いるなら自陣の生徒全員DP+1（このターン）", image: "cards/kurasugae.jpg" },
   // ---------- コスト5 ----------
   { id: "ogino", name: "アフリカ系 転校生 オギノくん", cost: 5, stars: 1, bp: 1800, dp: 3, kind: "student", effect: "", image: "cards/ogino.jpg", rare: true },
   { id: "ochiai", name: "デジタル系男子 落合先輩", cost: 5, stars: 2, bp: 1700, dp: 2, kind: "student", effect: "", image: "cards/ochiai.jpg", rare: true },
