@@ -38,7 +38,7 @@ const SEED_CARDS = [
   // ---------- コスト2 ----------
   { id: "saijo", name: "必ず保健室に付き添う 西条さん", cost: 2, stars: 2, bp: 300, dp: 1, kind: "student", female: true, effect: "", image: "cards/saijo.jpg" },
   { id: "hamano", name: "なぜかいつもバレる浜野", cost: 2, stars: 1, bp: 1300, dp: 0, kind: "student", effect: "先生カードとの対戦時 BP−1000", image: "cards/hamano.jpg" },
-  { id: "takeda", name: "変なフォームだけど足早い 武田", cost: 2, stars: 1, bp: 300, dp: 0, kind: "student", effect: "【Notブロック】このカードの攻撃はブロックされない", image: "cards/takeda.jpg" },
+  { id: "takeda", name: "変なフォームだけど足早い 武田", cost: 2, stars: 1, bp: 300, dp: 1, kind: "student", effect: "【Notブロック】このカードの攻撃はブロックされない", image: "cards/takeda.jpg" },
   { id: "printgun", name: "奥に固まりしプリント群", cost: 2, stars: 1, bp: 300, dp: 0, kind: "object", effect: "このカードをレスト状態にすることで、山札からカードを１枚引ける", image: "cards/printgun.jpg" },
   { id: "aoki", name: "座ったまま眠る最前列の青木", cost: 2, stars: 2, bp: 0, dp: 0, kind: "student", effect: "", image: "cards/aoki.jpg" },
   { id: "kurihara", name: "たぶん見えてない栗原くん", cost: 2, stars: 1, bp: 800, dp: 0, kind: "student", effect: "このカードをレスト状態にすることで、相手の手札をすべて見ることができる", image: "cards/kurihara.jpg" },

@@ -8,6 +8,19 @@ const Game = (() => {
 
   const FALLBACK_CARD = { name: "（削除されたカード）", cost: 0, stars: 1, bp: 0, dp: 0, effect: "", image: "", kind: "object" };
   const RARE_DRAW_COST = 4;
+  // ドラフトプールは毎回ランダムに絞り込む（環境の固定化を防ぎ、対戦のたびに評価をやり直させる）
+  const DRAFT_POOL_SIZE = 30;
+
+  // 「今日の校則」：対戦開始時にランダムで1つ選ばれる、その試合限りの全体ルール
+  const SCHOOL_RULES = [
+    { id: "none", name: "特になし", desc: "今日は通常授業。特別なルールはありません。" },
+    { id: "sports_day", name: "体育の日", desc: "生徒カードは全員 BP+300。" },
+    { id: "blackout", name: "停電", desc: "レストして発動する効果は、1ターンに1回までしか使えません。" },
+    { id: "marathon", name: "持久走", desc: "手札の上限は5枚。ターン開始のドロー後に超えた分は、コストが低い順に自動で山札の下へ戻します。" },
+    { id: "founding_day", name: "創立記念日", desc: `「転校生を迎える」のコストがマナ3に下がります（通常${RARE_DRAW_COST}）。` }
+  ];
+  function pickSchoolRule() { return SCHOOL_RULES[Math.floor(Math.random() * SCHOOL_RULES.length)]; }
+  function rareCost() { return (G.rule && G.rule.id === "founding_day") ? 3 : RARE_DRAW_COST; }
 
   // 破壊されたとき道連れにする効果を持つカード
   const REVENGE = new Set(["tsureshon"]);
@@ -62,6 +75,7 @@ const Game = (() => {
     const own = G.players[ownerIdx];
     if (c.female) bp += 500 * own.field.filter(x => x.cid === "maegami").length; // 命の前髪
     if (ci.cid === "suzuki" && hasInPlay(own, "sharp")) bp += 500;                // 鈴木×シャーペン
+    if (G.rule && G.rule.id === "sports_day" && c.kind === "student") bp += 300;  // 今日の校則：体育の日
     bp -= (ci.tempBpDown || 0);                                                    // 広がらない拍手
     return Math.max(0, bp);
   }
@@ -113,7 +127,11 @@ const Game = (() => {
     // レアと進化専用（token）カードはドラフト・デッキに入らない
     const normals = App.getCards().filter(c => !c.rare && !c.token);
     if (normals.length < 2) { alert("通常カードが足りません。"); return null; }
-    return shuffle(normals.map(c => c.id));
+    const shuffled = shuffle(normals.map(c => c.id));
+    // 毎回ランダムに一部だけを採用し、対戦のたびに「今回は何が強いか」を評価し直させる
+    let size = Math.min(DRAFT_POOL_SIZE, shuffled.length);
+    if (size % 2 !== 0) size -= 1; // 偶数にして余りカードが出ないようにする
+    return shuffled.slice(0, size);
   }
   function buildRareDeck() {
     return shuffle(App.getCards().filter(c => c.rare).map(c => inst(c.id)));
@@ -162,6 +180,18 @@ const Game = (() => {
         : `デッキ構築フェーズ：<b>${draftName(G.picker)}</b> がカードを1枚選んでください（残り ${G.pool.length}枚）`;
     r.appendChild(head);
 
+    // プール全体の目安：残りのDP保有カード数とコスト分布（判断材料として表示）
+    const poolCards = G.pool.map(id => App.getCard(id) || FALLBACK_CARD);
+    const dpCardCount = poolCards.filter(c => c.dp > 0).length;
+    const costCounts = {};
+    poolCards.forEach(c => { costCounts[c.cost] = (costCounts[c.cost] || 0) + 1; });
+    const costLine = Object.keys(costCounts).sort((a, b) => a - b)
+      .map(cost => `コスト${cost}:${costCounts[cost]}`).join("　");
+    const poolStats = document.createElement("div");
+    poolStats.className = "draft-pool-stats";
+    poolStats.textContent = `残りプール：攻撃力(DP)持ち ${dpCardCount}枚　｜　${costLine}`;
+    r.appendChild(poolStats);
+
     const decks = document.createElement("div");
     decks.className = "draft-decks";
     [0, 1].forEach(p => {
@@ -173,7 +203,16 @@ const Game = (() => {
         const c = App.getCard(id) || FALLBACK_CARD;
         return `<li>${c.name}${counts[id] > 1 ? " ×" + counts[id] : ""}</li>`;
       }).join("");
-      box.innerHTML = `<h4>${draftName(p)}のデッキ（${G.picks[p].length}/${G.deckTarget}）</h4><ul>${list}</ul>`;
+      // 判断材料として、今の手持ちのDP合計と平均コストを表示（自分の分だけ・CPU/相手の分は伏せる）
+      const showStats = p === viewIdx() || !(G.vsCPU || G.online);
+      let statsLine = "";
+      if (showStats && G.picks[p].length) {
+        const cards = G.picks[p].map(id => App.getCard(id) || FALLBACK_CARD);
+        const totalDp = cards.reduce((s, c) => s + (c.dp || 0), 0);
+        const avgCost = (cards.reduce((s, c) => s + c.cost, 0) / cards.length).toFixed(1);
+        statsLine = `<div class="draft-stats">DP合計 ${totalDp}　平均コスト ${avgCost}</div>`;
+      }
+      box.innerHTML = `<h4>${draftName(p)}のデッキ（${G.picks[p].length}/${G.deckTarget}）</h4>${statsLine}<ul>${list}</ul>`;
       decks.appendChild(box);
     });
     r.appendChild(decks);
@@ -299,6 +338,7 @@ const Game = (() => {
       cpuIdx: 1,
       players: [mkPlayer("プレイヤー1", d1), mkPlayer(vsCPU ? "CPU 🤖" : (onlineOpts ? "友達" : "プレイヤー2"), d2)],
       rareDeck: buildRareDeck(),
+      rule: pickSchoolRule(),
       active: 0,
       turnNo: 0,
       manaPlaced: false,
@@ -309,7 +349,8 @@ const Game = (() => {
     G.players.forEach(p => { for (let i = 0; i < 5; i++) p.hand.push(p.deck.pop()); });
     App.showScreen("game");
     log("対戦開始！ 校舎ライフはお互い10。");
-    if (G.rareDeck.length) log(`レア山札（${G.rareDeck.length}枚）を配置。マナ${RARE_DRAW_COST}で1枚引けます。`);
+    if (G.rule.id !== "none") log(`📋 今日の校則：「${G.rule.name}」——${G.rule.desc}`);
+    if (G.rareDeck.length) log(`レア山札（${G.rareDeck.length}枚）を配置。マナ${rareCost()}で1枚引けます。`);
     if (G.online) { log("オンライン対戦：あなたが先攻です。"); beginTurn(0); }
     else if (vsCPU) { log("CPU対戦：あなたが先攻です。"); beginTurn(0); }
     else showPass(0, () => beginTurn(0));
@@ -339,6 +380,8 @@ const Game = (() => {
     G.active = playerIdx;
     G.turnNo++;
     G.manaPlaced = false;
+    G.rareDrawnThisTurn = false;
+    G.actEffectUsedThisTurn = false;
     const p = G.players[playerIdx];
     p.manaBank = 0; // マナ残高はターンをまたいで持ち越さない
     p.mana.forEach(c => c.rested = false);
@@ -355,6 +398,24 @@ const Game = (() => {
       log(`${p.name}：カードを1枚引いた（山札 残り${p.deck.length}枚）`);
     } else {
       log(`${p.name}：山札が無いためドローできない`);
+    }
+    // 今日の校則「持久走」：手札は5枚まで。超えた分はコストが低い順に山札の下へ戻す
+    if (G.rule && G.rule.id === "marathon" && p.hand.length > 5) {
+      const excess = p.hand.length - 5;
+      const sorted = p.hand.slice().sort((a, b) => cardOf(a).cost - cardOf(b).cost);
+      for (let i = 0; i < excess; i++) {
+        const c = sorted[i];
+        p.hand.splice(p.hand.indexOf(c), 1);
+        p.deck.unshift(c); // 山札の一番下（次に引かれるのは末尾からのpop）へ戻す
+      }
+      log(`🏃 持久走：${p.name}の手札が上限（5枚）を超えたため、${excess}枚を山札の下へ戻した`);
+    }
+    // 最終下校時刻：両者の山札とレア山札がすべて尽きたら、以降は毎ターン開始時に自分の校舎へ1ダメージ
+    if (G.players[0].deck.length === 0 && G.players[1].deck.length === 0 && G.rareDeck.length === 0) {
+      p.life -= 1;
+      log(`🌆 最終下校時刻：山札が尽きたため、${p.name}の校舎に1ダメージ（残りライフ${Math.max(0, p.life)}）`);
+      checkWin();
+      if (G.winner !== null) return;
     }
     renderGame();
     maybeKagi();
@@ -443,6 +504,14 @@ const Game = (() => {
     r.innerHTML = "";
     const me = viewIdx(), en = opp(me);
 
+    if (G.rule && G.rule.id !== "none") {
+      const ruleBanner = document.createElement("div");
+      ruleBanner.className = "rule-banner";
+      ruleBanner.title = G.rule.desc;
+      ruleBanner.innerHTML = `<span class="rb-label">📋 今日の校則</span><span class="rb-name">${G.rule.name}</span>`;
+      r.appendChild(ruleBanner);
+    }
+
     r.appendChild(playerStrip(en, true));
 
     // 左：校舎・校庭（つながったグラウンド）／右：共用エリア（全高）
@@ -528,8 +597,8 @@ const Game = (() => {
 
     const rareBtn = document.createElement("button");
     rareBtn.className = "abtn-img abtn-rare";
-    rareBtn.title = `マナ${RARE_DRAW_COST}でレア山札から1枚引く`;
-    rareBtn.disabled = G.rareDeck.length === 0;
+    rareBtn.title = G.rareDrawnThisTurn ? "レア山札は1ターンに1回まで" : `マナ${rareCost()}でレア山札から1枚引く`;
+    rareBtn.disabled = G.rareDeck.length === 0 || G.rareDrawnThisTurn;
     rareBtn.onclick = rareDrawFlow;
     bar.appendChild(rareBtn);
 
@@ -853,8 +922,8 @@ const Game = (() => {
 
   // ---------- レア山札から引く ----------
   function rareDrawFlow() {
-    if (!G.rareDeck.length) return;
-    manaPayFlow(RARE_DRAW_COST, `レア山札から1枚引く（マナ${RARE_DRAW_COST}）`, "引く！", (mana) => {
+    if (!G.rareDeck.length || G.rareDrawnThisTurn) return;
+    manaPayFlow(rareCost(), `レア山札から1枚引く（マナ${rareCost()}）`, "引く！", (mana) => {
       if (amGuest()) { sendIntent({action: "rareDraw", manaUids: mana.map(m => m.uid) }); return; }
       applyRareDraw(mana);
     });
@@ -865,7 +934,8 @@ const Game = (() => {
     manaToRest.forEach(m => m.rested = true);
     const ci = G.rareDeck.pop();
     G.players[G.active].hand.push(ci);
-    log(`${pname(G.active)}：マナ${RARE_DRAW_COST}を消費してレア山札から1枚引いた！（残り${G.rareDeck.length}枚）`);
+    G.rareDrawnThisTurn = true;
+    log(`${pname(G.active)}：マナ${rareCost()}を消費してレア山札から1枚引いた！（残り${G.rareDeck.length}枚）`);
     renderGame();
     revealRareDraw(G.active, ci);
   }
@@ -974,8 +1044,16 @@ const Game = (() => {
     App.modal(title, body, [{ label: opts.cancelLabel || "やめる", onClick: () => { if (opts.onCancel) opts.onCancel(); } }]);
   }
 
+  // 今日の校則「停電」：レストして発動する効果は1ターンに1回まで
+  function blackoutBlocked() { return !!(G.rule && G.rule.id === "blackout" && G.actEffectUsedThisTurn); }
+
   // ---------- 起動効果（レストして発動） ----------
   function actEffect(ci) {
+    if (blackoutBlocked()) {
+      App.modal("停電", "今日は停電のため、レストして発動する効果は1ターンに1回までです。", [{ label: "閉じる" }]);
+      return;
+    }
+    if (G.rule && G.rule.id === "blackout") G.actEffectUsedThisTurn = true;
     switch (ci.cid) {
       case "printgun":
       case "kochosensei": return effDraw(ci);
@@ -1542,25 +1620,27 @@ const Game = (() => {
   }
 
   function cpuRareDrawIfGood() {
-    if (!G.rareDeck.length) return false;
+    if (!G.rareDeck.length || G.rareDrawnThisTurn) return false;
+    const cost = rareCost();
     const p = G.players[G.cpuIdx];
     const bank = p.manaBank || 0;
     const activeMana = p.mana.filter(m => !m.rested);
     const avail = bank + activeMana.reduce((s, m) => s + manaValue(G.cpuIdx, m), 0);
-    if (avail < RARE_DRAW_COST) return false;
+    if (avail < cost) return false;
     // 引く条件：マナに余裕がある（レア後も2マナ残る）か、手札に出せるカードがない
     const anyPlayable = p.hand.some(h => { const c = cardOf(h); return c.cost <= avail && (c.bp > 0 || c.dp > 0 || c.effect); });
-    if (!(avail >= RARE_DRAW_COST + 2 || !anyPlayable)) return false;
+    if (!(avail >= cost + 2 || !anyPlayable)) return false;
     // 支払い（小さいマナから。残高も使う）
-    const remaining = Math.max(0, RARE_DRAW_COST - bank);
+    const remaining = Math.max(0, cost - bank);
     const sorted = activeMana.slice().sort((a, b) => manaValue(G.cpuIdx, a) - manaValue(G.cpuIdx, b));
     let acc = 0; const toRest = [];
     for (const m of sorted) { if (acc >= remaining) break; toRest.push(m); acc += manaValue(G.cpuIdx, m); }
     toRest.forEach(m => m.rested = true);
-    p.manaBank = bank + acc - RARE_DRAW_COST;
+    p.manaBank = bank + acc - cost;
     const ci = G.rareDeck.pop();
     p.hand.push(ci);
-    log(`${p.name}：マナ${RARE_DRAW_COST}を消費してレア山札から1枚引いた！（残り${G.rareDeck.length}枚）`);
+    G.rareDrawnThisTurn = true;
+    log(`${p.name}：マナ${cost}を消費してレア山札から1枚引いた！（残り${G.rareDeck.length}枚）`);
     return true;
   }
 
@@ -1814,6 +1894,9 @@ const Game = (() => {
     return {
       type: "snapshot",
       turnNo: G.turnNo, active: G.active, manaPlaced: G.manaPlaced, winner: G.winner,
+      rareDrawnThisTurn: !!G.rareDrawnThisTurn,
+      actEffectUsedThisTurn: !!G.actEffectUsedThisTurn,
+      rule: G.rule,
       rareDeck: { length: G.rareDeck.length },
       log: G.log.slice(0, 8),
       players: [redactPlayer(G.players[0], 0), redactPlayer(G.players[1], 1)]
@@ -1832,11 +1915,14 @@ const Game = (() => {
           { name: "", life: 10, deck: { length: 0 }, hand: [], mana: [], field: [], home: [], manaBank: 0 },
           { name: "", life: 10, deck: { length: 0 }, hand: [], mana: [], field: [], home: [], manaBank: 0 }
         ],
-        rareDeck: { length: 0 }, active: 0, turnNo: 0, manaPlaced: false, log: [], winner: null
+        rareDeck: { length: 0 }, rule: null, active: 0, turnNo: 0, manaPlaced: false, log: [], winner: null
       };
       App.showScreen("game");
     }
     G.turnNo = snap.turnNo; G.active = snap.active; G.manaPlaced = snap.manaPlaced; G.winner = snap.winner;
+    G.rareDrawnThisTurn = !!snap.rareDrawnThisTurn;
+    G.actEffectUsedThisTurn = !!snap.actEffectUsedThisTurn;
+    G.rule = snap.rule;
     G.rareDeck = { length: snap.rareDeck.length };
     G.log = snap.log;
     snap.players.forEach((sp, i) => {
@@ -1930,8 +2016,10 @@ const Game = (() => {
   }
 
   function handleGuestActEffect(msg) {
+    if (blackoutBlocked()) return; // 停電中：通常はゲスト側で事前にブロックされるが念のため
     const ci = findByUid(msg.uid);
     if (!ci) return;
+    if (G.rule && G.rule.id === "blackout") G.actEffectUsedThisTurn = true;
     switch (msg.sub) {
       case "draw": return applyDraw(ci);
       case "miyano": return applyMiyano(ci, findByUid(msg.targetUid));
