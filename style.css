@@ -17,6 +17,8 @@
   --green: #5ec98a;
   --teal: #4fc3a1;
   --teal-bright: #7fe0c4;
+  --violet: #9b7fd4;
+  --violet-bright: #c7b3ec;
   --p1: #5a8de0;
   --p2: #e0805a;
   --mincho: "Yu Mincho", "Hiragino Mincho ProN", "MS PMincho", serif;
@@ -138,6 +140,7 @@ body {
 }
 #screen-mode .mode-group-cpu { --mode-accent: var(--gold); --mode-accent-bright: var(--gold-bright); }
 #screen-mode .mode-group-online { --mode-accent: var(--teal); --mode-accent-bright: var(--teal-bright); }
+#screen-mode .mode-group-location { --mode-accent: var(--violet); --mode-accent-bright: var(--violet-bright); }
 #screen-mode .mode-group-label {
   display: flex; align-items: center; gap: 10px; min-width: 0;
   text-align: left; margin: 0 3px 10px; color: var(--text); text-shadow: 0 1px 3px #000;
@@ -152,6 +155,7 @@ body {
   width: 100%; height: 100%; object-fit: cover; object-position: left center;
   filter: brightness(1.15) saturate(.95); transform: scale(1.08);
 }
+#screen-mode .mode-group-icon-css { display: flex; align-items: center; justify-content: center; font-size: 19px; }
 #screen-mode .mode-group-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; min-width: 0; }
 #screen-mode .mode-group-name { font-family: var(--mincho); font-size: 17px; font-weight: bold; letter-spacing: 1px; color: var(--mode-accent-bright); }
 #screen-mode .mode-group-note { font-size: 11px; color: var(--text-dim); letter-spacing: .5px; }
@@ -175,6 +179,12 @@ body {
   filter: brightness(.9) saturate(.9); transition: filter .18s ease;
 }
 #screen-mode .mode-card:hover .mode-card-art, #screen-mode .mode-card:focus-visible .mode-card-art { filter: brightness(1.12) saturate(1.05); }
+#screen-mode .mode-card-art-css {
+  display: flex; align-items: center; justify-content: center; font-size: 40px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--mode-accent) 32%, var(--panel)), rgba(10,16,31,.95));
+}
+#screen-mode .mode-cards-single { grid-template-columns: 1fr; }
+#screen-mode .mode-location { border: 1px dashed color-mix(in srgb, var(--violet) 55%, transparent); border-radius: 13px; }
 #screen-mode .mode-card-copy { position: relative; display: flex; flex-direction: column; min-width: 0; text-shadow: 0 2px 5px #000, 0 0 10px #000; }
 #screen-mode .mode-name { font-family: var(--mincho); font-size: clamp(14px, 1.8vw, 18px); font-weight: bold; color: var(--mode-accent-bright); margin-bottom: 4px; letter-spacing: .6px; line-height: 1.35; }
 #screen-mode .mode-desc { font-size: 11px; color: #b5bfd3; line-height: 1.55; }
@@ -431,6 +441,18 @@ body {
 .zone-cards.empty::after { content: attr(data-empty); color: #ffffff2e; font-size: 12px; margin: auto; }
 .zone-cards .card { width: 90px; }
 .zone-hand .card { width: 100px; }
+
+/* ロケーション戦（試作）：校庭を3つの場所に分けて表示 */
+.zone-locations { display: flex; gap: 6px; align-items: stretch; min-height: 122px; }
+.loc-group { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; background: rgba(0,0,0,.18); border: 1px solid rgba(155,127,212,.28); border-radius: 8px; padding: 4px 5px; }
+.loc-label { font-size: 10.5px; text-align: center; color: var(--violet-bright); letter-spacing: .5px; font-family: var(--mincho); }
+.loc-cards { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; flex: 1; align-content: flex-start; min-height: 96px; }
+.loc-cards.empty::after { content: "―"; color: #ffffff22; font-size: 11px; margin: auto; }
+.loc-cards .card { width: 62px; }
+
+/* 召喚先の場所を選ぶモーダル */
+.loc-choice { display: flex; flex-direction: column; gap: 8px; padding: 4px 0; }
+.loc-choice-btn { width: 100%; }
 
 /* 校舎・校庭のレイアウト：左＝校舎/校庭本体／右＝共用エリア（全高） */
 .board-row { display: flex; gap: 8px; align-items: stretch; }
@@ -1042,6 +1064,8 @@ body {
 @media (max-width: 640px) {
   .zone-cards .card { width: 74px; }
   .zone-hand .card { width: 82px; }
+  .loc-cards .card { width: 46px; }
+  .loc-group { padding: 3px; }
   .form-grid { grid-template-columns: 1fr; }
   .action-bar { flex-wrap: wrap; justify-content: center; }
   .action-bar .game-log { flex-basis: 100%; order: 3; }

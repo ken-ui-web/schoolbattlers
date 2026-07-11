@@ -22,6 +22,14 @@ const Game = (() => {
   function pickSchoolRule() { return SCHOOL_RULES[Math.floor(Math.random() * SCHOOL_RULES.length)]; }
   function rareCost() { return (G.rule && G.rule.id === "founding_day") ? 3 : RARE_DRAW_COST; }
 
+  // 「ロケーション戦」（試作・CPU専用）：校庭を3つの場所に分け、攻撃・ブロックは同じ場所内でのみ可能にする
+  const LOCATIONS = [
+    { id: 0, name: "校門" },
+    { id: 1, name: "グラウンド" },
+    { id: 2, name: "体育館裏" }
+  ];
+  function sameLoc(a, b) { return !G.locations || a.loc === b.loc; }
+
   // 破壊されたとき道連れにする効果を持つカード
   const REVENGE = new Set(["tsureshon"]);
   // 攻撃がブロックされないカード
@@ -327,6 +335,14 @@ const Game = (() => {
     initMatch(pool.slice(0, half), pool.slice(half, half * 2), true);
   }
 
+  // ---------- ロケーション戦（試作・CPU専用） ----------
+  function startLocationCPU() {
+    const pool = buildPool();
+    if (!pool) return;
+    const half = Math.floor(pool.length / 2);
+    initMatch(pool.slice(0, half), pool.slice(half, half * 2), true, { locations: true });
+  }
+
   // ---------- 対戦開始 ----------
   function mkPlayer(name, deckIds) {
     const deck = shuffle(deckIds.map(inst));
@@ -353,6 +369,7 @@ const Game = (() => {
     G.players.forEach(p => { for (let i = 0; i < 5; i++) p.hand.push(p.deck.pop()); });
     App.showScreen("game");
     log("対戦開始！ 校舎ライフはお互い10。");
+    if (G.locations) log(`🗺 ロケーション戦（試作）：校庭は「${LOCATIONS.map(l => l.name).join("」「")}」の3か所。攻撃・ブロックは同じ場所内でのみ可能です。`);
     if (G.rule.id !== "none") log(`📋 今日の校則：「${G.rule.name}」——${G.rule.desc}`);
     if (G.rareDeck.length) log(`レア山札（${G.rareDeck.length}枚）を配置。マナ${rareCost()}で1枚引けます。`);
     if (G.online) { log("オンライン対戦：あなたが先攻です。"); beginTurn(0); }
@@ -697,19 +714,13 @@ const Game = (() => {
     lab.className = "zone-label";
     lab.textContent = label;
     div.appendChild(lab);
-    const wrap = document.createElement("div");
-    wrap.className = "zone-cards" + (kind === "hand" ? " zone-hand" : "");
-    if (cards.length === 0) {
-      wrap.classList.add("empty");
-      wrap.dataset.empty = "（カードなし）";
-    }
     const canAct = interactive();
     const detailOnly = (ci) => App.modal("カード情報", detailNode(ci, [{ label: "閉じる" }]), []);
     // このゾーンの持ち主（バフ判定用）
     let zoneOwner = -1;
     if (kind === "field-mine" || kind === "mana-mine") zoneOwner = viewIdx();
     else if (kind === "field-enemy" || kind === "mana-enemy") zoneOwner = opp(viewIdx());
-    cards.forEach(ci => {
+    const cardOpts = (ci) => {
       const c = cardOf(ci);
       const opts = { rested: ci.rested, sick: ci.sick };
       if (zoneOwner >= 0) {
@@ -726,9 +737,38 @@ const Game = (() => {
       else if (kind === "field-enemy") opts.onClick = () => enemyCardMenu(ci, "field");
       else if (kind === "mana-mine") opts.onClick = () => myManaMenu(ci);
       else if (kind === "mana-enemy") opts.onClick = () => enemyCardMenu(ci, "mana");
-      wrap.appendChild(App.cardEl(c, opts));
-    });
-    div.appendChild(wrap);
+      return opts;
+    };
+
+    // ロケーション戦：校庭ゾーンは3つの場所に分けて表示する
+    if (G.locations && (kind === "field-mine" || kind === "field-enemy")) {
+      const wrap = document.createElement("div");
+      wrap.className = "zone-cards zone-locations";
+      LOCATIONS.forEach(loc => {
+        const locCards = cards.filter(ci => ci.loc === loc.id);
+        const locDiv = document.createElement("div");
+        locDiv.className = "loc-group";
+        const locLab = document.createElement("div");
+        locLab.className = "loc-label";
+        locLab.textContent = loc.name;
+        locDiv.appendChild(locLab);
+        const locCardsWrap = document.createElement("div");
+        locCardsWrap.className = "loc-cards" + (locCards.length === 0 ? " empty" : "");
+        locCards.forEach(ci => locCardsWrap.appendChild(App.cardEl(cardOf(ci), cardOpts(ci))));
+        locDiv.appendChild(locCardsWrap);
+        wrap.appendChild(locDiv);
+      });
+      div.appendChild(wrap);
+    } else {
+      const wrap = document.createElement("div");
+      wrap.className = "zone-cards" + (kind === "hand" ? " zone-hand" : "");
+      if (cards.length === 0) {
+        wrap.classList.add("empty");
+        wrap.dataset.empty = "（カードなし）";
+      }
+      cards.forEach(ci => wrap.appendChild(App.cardEl(cardOf(ci), cardOpts(ci))));
+      div.appendChild(wrap);
+    }
 
     if (canAct && (kind === "field-mine" || kind === "mana-mine")) {
       div.addEventListener("dragover", (e) => {
@@ -915,15 +955,37 @@ const Game = (() => {
   function summonFlow(ci) {
     const c = cardOf(ci);
     manaPayFlow(c.cost, `「${c.name}」を召喚：マナを選ぶ`, "召喚する", (mana) => {
+      if (G.locations) {
+        chooseLocation(`「${c.name}」をどこに召喚しますか？`, (loc) => {
+          if (amGuest()) { sendIntent({action: "summon", cardUid: ci.uid, manaUids: mana.map(m => m.uid), loc }); return; }
+          doSummon(ci, mana, loc);
+        });
+        return;
+      }
       if (amGuest()) { sendIntent({action: "summon", cardUid: ci.uid, manaUids: mana.map(m => m.uid) }); return; }
       doSummon(ci, mana);
     });
   }
 
-  function doSummon(ci, manaToRest) {
+  // ロケーション戦：召喚先の場所を選ばせる（3択モーダル）
+  function chooseLocation(title, cb) {
+    const body = document.createElement("div");
+    body.className = "loc-choice";
+    LOCATIONS.forEach(loc => {
+      const btn = document.createElement("button");
+      btn.className = "btn btn-gold loc-choice-btn";
+      btn.textContent = loc.name;
+      btn.onclick = () => { App.closeModal(); cb(loc.id); };
+      body.appendChild(btn);
+    });
+    App.modal(title, body, [{ label: "キャンセル" }]);
+  }
+
+  function doSummon(ci, manaToRest, loc) {
     const me = G.players[G.active];
     const c = cardOf(ci);
     manaToRest.forEach(m => m.rested = true);
+    if (G.locations) ci.loc = loc;
     moveCard(me.hand, me.field, ci);
     if (ONE_TURN_ONLY.has(ci.cid)) {
       log(`${me.name}：「${c.name}」を校庭に出した！（このターンだけ攻撃可能。ターン終了時に下校します）`);
@@ -1381,9 +1443,9 @@ const Game = (() => {
   // ---------- カードへの攻撃 ----------
   function chooseAttackTarget(atk) {
     const me = G.active, en = opp(me);
-    const targets = G.players[en].field;
+    const targets = G.players[en].field.filter(t => sameLoc(t, atk));
     if (targets.length === 0) {
-      App.modal("攻撃できません", "相手の校庭にカードがいません。", [{ label: "閉じる" }]);
+      App.modal("攻撃できません", G.locations ? "同じ場所に相手カードがいません。" : "相手の校庭にカードがいません。", [{ label: "閉じる" }]);
       return;
     }
     const body = document.createElement("div");
@@ -1440,7 +1502,7 @@ const Game = (() => {
 
   // ---------- ブロック確認 ----------
   function askBlock(defenderIdx, atk, cb, excluded) {
-    const blockers = G.players[defenderIdx].field.filter(c => !c.rested && c !== excluded);
+    const blockers = G.players[defenderIdx].field.filter(c => !c.rested && c !== excluded && sameLoc(c, atk));
     if (blockers.length === 0) { cb(null); return; }
 
     // CPUが防御側なら自動でブロック判断
@@ -1589,7 +1651,7 @@ const Game = (() => {
   // --- ブロック判断（CPUが防御側） ---
   function cpuChooseBlocker(atk, excluded) {
     const cpu = G.cpuIdx, human = opp(cpu);
-    const blockers = G.players[cpu].field.filter(c => !c.rested && c !== excluded);
+    const blockers = G.players[cpu].field.filter(c => !c.rested && c !== excluded && sameLoc(c, atk));
     if (!blockers.length) return null;
     const atkBp = effBP(human, atk);
     const isFace = !excluded;
@@ -1727,9 +1789,9 @@ const Game = (() => {
     const cpu = G.cpuIdx, human = opp(cpu);
     const aName = cardOf(atk).name;
     const next = () => setTimeout(() => cpuAttackStep(queue), 750);
-    // ① 倒せる相手の脅威カードがあれば、そのカードを攻撃
+    // ① 倒せる相手の脅威カードがあれば、そのカードを攻撃（ロケーション戦は同じ場所のみ）
     const killable = G.players[human].field
-      .filter(t => battleBP(cpu, atk, t) > effBP(human, t))
+      .filter(t => sameLoc(t, atk) && battleBP(cpu, atk, t) > effBP(human, t))
       .sort((a, b) => effBP(human, b) - effBP(human, a));
     const threat = killable.find(t => effBP(human, t) >= 500);
     if (threat) {
@@ -1739,7 +1801,7 @@ const Game = (() => {
     }
     // ② 校舎への攻撃（DP0は校舎に効かない／無謀な特攻は避ける）
     if (effDP(cpu, atk) <= 0) return cpuAttackStep(queue);
-    const blockers = G.players[human].field.filter(c => !c.rested);
+    const blockers = G.players[human].field.filter(c => !c.rested && sameLoc(c, atk));
     const maxBlk = blockers.reduce((m, c) => Math.max(m, effBP(human, c)), 0);
     const ok = isUnblockable(atk) || blockers.length === 0 || effBP(cpu, atk) >= maxBlk;
     if (!ok) return cpuAttackStep(queue);
@@ -1797,9 +1859,18 @@ const Game = (() => {
     p.manaBank = bank + acc - cost; // 使い残しは残高に持ち越す
     moveCard(p.hand, p.field, pick);
     if (!ONE_TURN_ONLY.has(pick.cid)) pick.sick = true; // 召喚酔い（1ターン限定カードは酔わない）
+    if (G.locations) pick.loc = cpuChooseLocation(G.cpuIdx);
     const nm = cardOf(pick).name;
-    log(`${p.name}：「${nm}」を校庭に出した！`);
+    log(`${p.name}：「${nm}」を校庭に出した！${G.locations ? `（${LOCATIONS[pick.loc].name}）` : ""}`);
     return nm;
+  }
+
+  // ロケーション戦：CPUは自分のカードが一番少ない場所を選んで戦力を分散させる
+  function cpuChooseLocation(idx) {
+    const counts = LOCATIONS.map(loc => G.players[idx].field.filter(c => c.loc === loc.id).length);
+    const min = Math.min(...counts);
+    const candidates = LOCATIONS.filter((loc, i) => counts[i] === min).map(loc => loc.id);
+    return candidates[Math.floor(Math.random() * candidates.length)];
   }
 
   // CPUの起動効果を1つだけ発動（宮野・ドロー系・温田さん・台風）
@@ -2061,7 +2132,7 @@ const Game = (() => {
     switch (msg.action) {
       case "draftPick": return draftPick(msg.idx);
       case "dropToMana": return dropToMana(findByUid(msg.uid));
-      case "summon": return doSummon(findByUid(msg.cardUid), msg.manaUids.map(findByUid));
+      case "summon": return doSummon(findByUid(msg.cardUid), msg.manaUids.map(findByUid), msg.loc);
       case "rareDraw": return applyRareDraw(msg.manaUids.map(findByUid));
       case "actEffect": return handleGuestActEffect(msg);
       case "directAttack": return directAttack(findByUid(msg.uid));
@@ -2089,6 +2160,6 @@ const Game = (() => {
     }
   }
 
-  return { startDraft, startRandom, startCPU, startDraftCPU,
+  return { startDraft, startRandom, startCPU, startDraftCPU, startLocationCPU,
     startOnlineHost, joinOnlineRoom, copyRoomCode, cancelOnline };
 })();
