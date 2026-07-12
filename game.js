@@ -710,7 +710,8 @@ const Game = (() => {
 
   function zone(label, cards, kind) {
     const div = document.createElement("div");
-    div.className = "zone zone-" + kind;
+    div.className = "zone zone-" + kind
+      + (G.locations && (kind === "field-mine" || kind === "field-enemy") ? " zone-has-locations" : "");
     const lab = document.createElement("div");
     lab.className = "zone-label";
     lab.textContent = label;

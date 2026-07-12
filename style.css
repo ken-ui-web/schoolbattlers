@@ -432,6 +432,9 @@ body {
 .zone-mana-mine  { background-image: linear-gradient(rgba(6,9,20,.5), rgba(6,9,20,.58)), url("img/battle/mana-mine.jpg"); border-radius: 4px 4px 10px 10px; }
 .zone-field-enemy { background-image: linear-gradient(rgba(8,7,14,.42), rgba(8,7,14,.5)), url("img/battle/field-enemy.jpg"); border-radius: 10px 10px 4px 4px; }
 .zone-field-mine  { background-image: linear-gradient(rgba(8,7,14,.42), rgba(8,7,14,.5)), url("img/battle/field-mine.jpg"); border-radius: 4px 4px 10px 10px; }
+/* ロケーション戦：場所ごとの背景画像を主役にするため、元の校庭バナー画像は使わずシンプルな暗幕にする */
+.zone-field-enemy.zone-has-locations { background-image: linear-gradient(rgba(30,8,8,.5), rgba(20,6,6,.6)); }
+.zone-field-mine.zone-has-locations  { background-image: linear-gradient(rgba(8,12,30,.5), rgba(6,9,22,.6)); }
 .zone-mana-enemy .zone-label, .zone-mana-mine .zone-label,
 .zone-field-enemy .zone-label, .zone-field-mine .zone-label { color: #e6d6a8; text-shadow: 0 1px 3px #000; }
 
@@ -446,13 +449,16 @@ body {
 .zone-locations { display: flex; gap: 6px; align-items: stretch; min-height: 122px; }
 .loc-group {
   flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px;
-  background: linear-gradient(rgba(6,9,20,.5), rgba(6,9,20,.6));
+  background-image: linear-gradient(rgba(6,9,20,.55), rgba(6,9,20,.65)), var(--loc-photo);
   background-size: cover; background-position: center;
   border: 1px solid rgba(155,127,212,.28); border-radius: 8px; padding: 4px 5px;
 }
-.loc-gate { background-image: linear-gradient(rgba(6,9,20,.5), rgba(6,9,20,.6)), url("img/battle/location-gate.jpg"); }
-.loc-ground { background-image: linear-gradient(rgba(6,9,20,.5), rgba(6,9,20,.6)), url("img/battle/location-ground.jpg"); }
-.loc-gym-back { background-image: linear-gradient(rgba(6,9,20,.5), rgba(6,9,20,.6)), url("img/battle/location-gym-back.jpg"); }
+.loc-gate { --loc-photo: url("img/battle/location-gate.jpg"); }
+.loc-ground { --loc-photo: url("img/battle/location-ground.jpg"); }
+.loc-gym-back { --loc-photo: url("img/battle/location-gym-back.jpg"); }
+/* 陣営色のティント：自分＝青、相手＝赤（既存のマナ/校舎ゾーンの配色に合わせる） */
+.zone-field-mine .loc-group  { background-image: linear-gradient(rgba(20,45,100,.48), rgba(6,10,28,.68)), var(--loc-photo); }
+.zone-field-enemy .loc-group { background-image: linear-gradient(rgba(110,30,30,.48), rgba(28,7,7,.68)), var(--loc-photo); }
 .loc-label { font-size: 10.5px; text-align: center; color: var(--violet-bright); letter-spacing: .5px; font-family: var(--mincho); text-shadow: 0 1px 3px #000; }
 .loc-cards { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; flex: 1; align-content: flex-start; min-height: 96px; }
 .loc-cards.empty::after { content: "―"; color: #ffffff22; font-size: 11px; margin: auto; }

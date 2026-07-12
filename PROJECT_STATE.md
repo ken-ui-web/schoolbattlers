@@ -100,7 +100,11 @@
 - 描画：`zone()`内でG.locationsかつfield-mine/field-enemyのとき、3列（`.loc-group`×3）に分けて表示。既存の
   カード描画・onClick・ドラッグロジックは共通の`cardOpts()`ヘルパーに集約し、通常モードと完全に同じものを使う。
 - 場所ごとの背景イラスト（`img/battle/location-gate/ground/gym-back.jpg`、Codex製・1200×500px・中立トーン）を
-  `.loc-{gate|ground|gym-back}`のCSS背景として統合済み（`LOCATIONS`配列の`key`フィールドでクラス名に対応）。
+  CSS変数`--loc-photo`（`.loc-{gate|ground|gym-back}`が設定）として持たせ、`.zone-field-mine .loc-group`は
+  青、`.zone-field-enemy .loc-group`は赤のグラデーションと合成して表示（自陣/相手陣営の配色ルールに合わせる）。
+  画像自体は中立3枚のみで済み、陣営別に用意する必要はない。
+- ロケーション戦では`.zone-field-mine`/`.zone-field-enemy`に`zone-has-locations`クラスを付与し、元の校庭バナー
+  画像（field-mine.jpg/field-enemy.jpg）を使わず単色グラデーションにする（場所別イラストと二重に重ならないため）。
 - 今後：面白さが確認できたら2人・オンライン対戦への拡張、場所ごとの個性づけ（地形効果）を検討（TODO.md参照）。
 
 **初回プレイのフィードバックで見つかった不具合の修正（2026-07-12）：**
