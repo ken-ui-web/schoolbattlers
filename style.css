@@ -444,8 +444,16 @@ body {
 
 /* ロケーション戦（試作）：校庭を3つの場所に分けて表示 */
 .zone-locations { display: flex; gap: 6px; align-items: stretch; min-height: 122px; }
-.loc-group { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; background: rgba(0,0,0,.18); border: 1px solid rgba(155,127,212,.28); border-radius: 8px; padding: 4px 5px; }
-.loc-label { font-size: 10.5px; text-align: center; color: var(--violet-bright); letter-spacing: .5px; font-family: var(--mincho); }
+.loc-group {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px;
+  background: linear-gradient(rgba(6,9,20,.5), rgba(6,9,20,.6));
+  background-size: cover; background-position: center;
+  border: 1px solid rgba(155,127,212,.28); border-radius: 8px; padding: 4px 5px;
+}
+.loc-gate { background-image: linear-gradient(rgba(6,9,20,.5), rgba(6,9,20,.6)), url("img/battle/location-gate.jpg"); }
+.loc-ground { background-image: linear-gradient(rgba(6,9,20,.5), rgba(6,9,20,.6)), url("img/battle/location-ground.jpg"); }
+.loc-gym-back { background-image: linear-gradient(rgba(6,9,20,.5), rgba(6,9,20,.6)), url("img/battle/location-gym-back.jpg"); }
+.loc-label { font-size: 10.5px; text-align: center; color: var(--violet-bright); letter-spacing: .5px; font-family: var(--mincho); text-shadow: 0 1px 3px #000; }
 .loc-cards { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; flex: 1; align-content: flex-start; min-height: 96px; }
 .loc-cards.empty::after { content: "―"; color: #ffffff22; font-size: 11px; margin: auto; }
 .loc-cards .card { width: 62px; }
@@ -514,14 +522,17 @@ body {
 
 /* 「今日の校則」バナー */
 .rule-banner {
-  display: flex; align-items: center; justify-content: center; gap: 8px;
+  text-align: center;
   background: linear-gradient(135deg, rgba(216,180,90,.16), rgba(0,0,0,.32));
   border: 1px solid #d8b45a55; border-radius: 8px;
-  padding: 5px 10px; margin-bottom: 6px; cursor: help;
+  padding: 6px 10px; margin-bottom: 6px;
   font-size: 12px; letter-spacing: .5px;
 }
+.rule-banner .rb-top { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.rule-banner .rb-icon { font-size: 13px; }
 .rule-banner .rb-label { color: var(--text-dim); }
-.rule-banner .rb-name { color: var(--gold-bright); font-family: var(--mincho); font-weight: bold; }
+.rule-banner .rb-name { color: var(--gold-bright); font-family: var(--mincho); font-weight: bold; font-size: 13px; }
+.rule-banner .rb-desc { color: var(--text); font-size: 11.5px; margin-top: 2px; line-height: 1.5; }
 
 /* ---------- 下部アクションバー ---------- */
 .action-bar {

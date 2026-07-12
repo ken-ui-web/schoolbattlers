@@ -18,8 +18,9 @@
   `Game.startLocationCPU()`。実際に遊んでの初回フィードバックを反映済み：
   - [x] 召喚をドラッグ＆ドロップで直接その場所へ配置できるように（`summonFlow`の`presetLoc`引数）
   - [x] 対象選択モーダル（kagi等）に場所タグを表示し、相手カードの位置が分かるように
-  - [ ] **場所ごとの背景イラスト3枚をCodexに依頼中**（`img/battle/location-gate.jpg` / `location-ground.jpg` /
-    `location-gym-back.jpg`。届いたら`.loc-group`の背景として統合する）
+  - [x] 場所ごとの背景イラスト3枚をCodexで生成・統合（`img/battle/location-gate/ground/gym-back.jpg`）
+  - [x] 高橋くん進化（onda）で`.loc`が引き継がれず場から消えるバグを修正
+  - [x] 「今日の校則」バナーが分かりにくい（ホバー頼み）問題を修正、常時2行表示に
   - **引き続き実際に遊んで面白いか確認するのが次のアクション**。良ければ次のステップへ：
   - [ ] 2人・オンライン対戦への拡張（オンライン同期：`buildSnapshot`に`ci.loc`を含める必要あり）
   - [ ] 場所ごとの個性づけ（地形効果。例：グラウンドは生徒BP+、体育館裏はブロック不可等）

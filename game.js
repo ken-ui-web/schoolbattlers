@@ -24,9 +24,9 @@ const Game = (() => {
 
   // 「ロケーション戦」（試作・CPU専用）：校庭を3つの場所に分け、攻撃・ブロックは同じ場所内でのみ可能にする
   const LOCATIONS = [
-    { id: 0, name: "校門" },
-    { id: 1, name: "グラウンド" },
-    { id: 2, name: "体育館裏" }
+    { id: 0, name: "校門", key: "gate" },
+    { id: 1, name: "グラウンド", key: "ground" },
+    { id: 2, name: "体育館裏", key: "gym-back" }
   ];
   function sameLoc(a, b) { return !G.locations || a.loc === b.loc; }
 
@@ -538,8 +538,9 @@ const Game = (() => {
     if (G.rule && G.rule.id !== "none") {
       const ruleBanner = document.createElement("div");
       ruleBanner.className = "rule-banner";
-      ruleBanner.title = G.rule.desc;
-      ruleBanner.innerHTML = `<span class="rb-label">📋 今日の校則</span><span class="rb-name">${G.rule.name}</span>`;
+      ruleBanner.innerHTML =
+        `<div class="rb-top"><span class="rb-icon">📋</span><span class="rb-label">今日の校則</span><span class="rb-name">${G.rule.name}</span></div>` +
+        `<div class="rb-desc">${G.rule.desc}</div>`;
       r.appendChild(ruleBanner);
     }
 
@@ -747,7 +748,7 @@ const Game = (() => {
       LOCATIONS.forEach(loc => {
         const locCards = cards.filter(ci => ci.loc === loc.id);
         const locDiv = document.createElement("div");
-        locDiv.className = "loc-group";
+        locDiv.className = "loc-group loc-" + loc.key;
         const locLab = document.createElement("div");
         locLab.className = "loc-label";
         locLab.textContent = loc.name;
@@ -1355,6 +1356,7 @@ const Game = (() => {
     const evolved = inst("takahashi2");
     evolved.rested = old.rested; // 状態（レスト・召喚酔い）は引き継ぐ
     evolved.sick = old.sick;
+    evolved.loc = old.loc; // ロケーション戦：場所も引き継ぐ（忘れると場所フィルタで非表示になる）
     me.field[idx] = evolved;
     ci.rested = true;
     log(`✨「${cardOf(ci).name}」の効果：「休んでゲームしまくってる 高橋くん」が「イメチェンした 高橋くん」に変身！！`);
