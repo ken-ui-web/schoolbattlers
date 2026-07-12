@@ -701,7 +701,7 @@ const Game = (() => {
   const isTouch = window.matchMedia && window.matchMedia("(hover: none)").matches;
 
   function markDropTargets(on) {
-    document.querySelectorAll(".zone-field-mine, .zone-mana-mine").forEach(z => {
+    document.querySelectorAll(".zone-field-mine, .zone-mana-mine, .loc-drop-target").forEach(z => {
       z.classList.toggle("drop-target", on);
       if (!on) z.classList.remove("drop-hover");
     });
@@ -756,6 +756,28 @@ const Game = (() => {
         locCardsWrap.className = "loc-cards" + (locCards.length === 0 ? " empty" : "");
         locCards.forEach(ci => locCardsWrap.appendChild(App.cardEl(cardOf(ci), cardOpts(ci))));
         locDiv.appendChild(locCardsWrap);
+        // 自分の校庭：この場所へ直接ドラッグ＆ドロップして召喚できる
+        if (canAct && kind === "field-mine") {
+          locDiv.classList.add("loc-drop-target");
+          locDiv.addEventListener("dragover", (e) => {
+            if (!dragging) return;
+            e.preventDefault();
+            e.stopPropagation();
+            e.dataTransfer.dropEffect = "move";
+            locDiv.classList.add("drop-hover");
+          });
+          locDiv.addEventListener("dragleave", () => locDiv.classList.remove("drop-hover"));
+          locDiv.addEventListener("drop", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            locDiv.classList.remove("drop-hover");
+            if (!dragging) return;
+            const ci = dragging;
+            dragging = null;
+            markDropTargets(false);
+            summonFlow(ci, loc.id);
+          });
+        }
         wrap.appendChild(locDiv);
       });
       div.appendChild(wrap);
@@ -770,7 +792,9 @@ const Game = (() => {
       div.appendChild(wrap);
     }
 
-    if (canAct && (kind === "field-mine" || kind === "mana-mine")) {
+    // ロケーション戦の校庭は、上のloc-group単位でドロップを受け付けるので、
+    // ゾーン全体でのドロップ受付はそれ以外のケース（通常の校庭・校舎）のみ
+    if (canAct && (kind === "mana-mine" || (kind === "field-mine" && !G.locations))) {
       div.addEventListener("dragover", (e) => {
         if (!dragging) return;
         e.preventDefault();
@@ -952,10 +976,16 @@ const Game = (() => {
   }
 
   // ---------- 召喚 ----------
-  function summonFlow(ci) {
+  // presetLoc: ロケーション戦で、特定の場所へドラッグ＆ドロップした場合はここに場所IDが入り、選択モーダルを省略する
+  function summonFlow(ci, presetLoc) {
     const c = cardOf(ci);
     manaPayFlow(c.cost, `「${c.name}」を召喚：マナを選ぶ`, "召喚する", (mana) => {
       if (G.locations) {
+        if (presetLoc != null) {
+          if (amGuest()) { sendIntent({action: "summon", cardUid: ci.uid, manaUids: mana.map(m => m.uid), loc: presetLoc }); return; }
+          doSummon(ci, mana, presetLoc);
+          return;
+        }
         chooseLocation(`「${c.name}」をどこに召喚しますか？`, (loc) => {
           if (amGuest()) { sendIntent({action: "summon", cardUid: ci.uid, manaUids: mana.map(m => m.uid), loc }); return; }
           doSummon(ci, mana, loc);
@@ -1111,10 +1141,23 @@ const Game = (() => {
     const cardsDiv = document.createElement("div");
     cardsDiv.className = "modal-cards";
     list.forEach(ci => {
-      cardsDiv.appendChild(App.cardEl(cardOf(ci), {
+      const el = App.cardEl(cardOf(ci), {
         rested: ci.rested,
         onClick: () => { App.closeModal(); cb(ci); }
-      }));
+      });
+      // ロケーション戦：校庭のカードはどの場所にいるか分かるようタグを付ける（マナのカードは対象外）
+      if (G.locations && ci.loc != null) {
+        const w = document.createElement("div");
+        w.className = "choose-card-wrap";
+        const tag = document.createElement("div");
+        tag.className = "choose-card-loctag";
+        tag.textContent = LOCATIONS[ci.loc].name;
+        w.appendChild(tag);
+        w.appendChild(el);
+        cardsDiv.appendChild(w);
+      } else {
+        cardsDiv.appendChild(el);
+      }
     });
     body.appendChild(cardsDiv);
     App.modal(title, body, [{ label: opts.cancelLabel || "やめる", onClick: () => { if (opts.onCancel) opts.onCancel(); } }]);

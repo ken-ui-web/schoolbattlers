@@ -88,13 +88,19 @@
 - 校庭を3つの場所「校門」「グラウンド」「体育館裏」に分割（`LOCATIONS`配列）。**攻撃・ブロックは同じ場所内でのみ可能**。
 - 設計は最小侵襲：`p.field`は今まで通り1つのフラット配列のまま、各カードインスタンスに`.loc`(0/1/2)を付与するだけ。
   そのため頭数参照カード（gasshoubu/kaigi/daisouji/kurasugae/maegami等）は**場所を問わず自陣全体を参照**し、無改造で動作する。
-- 召喚時：マナ支払い後に`chooseLocation()`で3択モーダルが出て、召喚先を選ぶ（`doSummon`の第3引数`loc`）。
+- 召喚時：マナ支払い後、**手札カードを3つの場所（`.loc-group`）へ直接ドラッグ＆ドロップして召喚先を指定できる**
+  （`summonFlow(ci, presetLoc)`の第2引数。ドロップ時は`chooseLocation()`の3択モーダルを省略）。
+  タップ操作（モバイル等）では従来通り`chooseLocation()`モーダルで選ぶフォールバックも残している。
 - 攻撃・ブロックの場所制限は`sameLoc(a,b)`ヘルパー（`!G.locations || a.loc===b.loc`）で一箇所に集約。
   `chooseAttackTarget`・`askBlock`・`cpuChooseBlocker`・`cpuAttackStep`の対象/ブロッカー候補フィルタに適用。
+- **対象選択モーダル（`chooseCard`、kagi・hakushu・daisouji等が使用）は、校庭のカードにどの場所にいるかのタグを
+  表示する**（`G.locations && ci.loc != null`のとき`.choose-card-loctag`を付与。マナのカードなど場所を持たない
+  対象にはタグを付けない）。これがないと「相手のどのカードがどこにいるか分からず選べない」状態になっていた。
 - CPU召喚時のロケーション選択：`cpuChooseLocation()`が自分のカードが最も少ない場所を選び戦力を分散（簡易ヒューリスティック）。
 - 描画：`zone()`内でG.locationsかつfield-mine/field-enemyのとき、3列（`.loc-group`×3）に分けて表示。既存の
   カード描画・onClick・ドラッグロジックは共通の`cardOpts()`ヘルパーに集約し、通常モードと完全に同じものを使う。
-- 今後：面白さが確認できたら2人・オンライン対戦への拡張、場所ごとの個性づけ（地形効果）を検討（TODO.md参照）。
+- 場所ごとの背景イラスト（校門・グラウンド・体育館裏）はCodexに依頼中（`img/battle/location-*.jpg`、未統合）。
+- 今後：背景イラスト統合→面白さが確認できたら2人・オンライン対戦への拡張、場所ごとの個性づけ（地形効果）を検討（TODO.md参照）。
 
 ### オンライン対戦（WebRTC + PeerJS）
 - **ホスト権威モデル**：ホスト=players[0]（常に先攻）が唯一の正本Gを保持。ゲスト=players[1]は「伏せられたスナップショット」を受信して描画。
